@@ -44,7 +44,13 @@
 .sidebar :is(button, nav a).active { background: var(--arcade-gold); color: #301d37; box-shadow: 0 3px #ab701a; }
 .sidebar-bottom { border-color: #735574; }
 .avatar { background: #55315b; border-radius: 3px; color: #ffe789; }
-.topbar { background: var(--arcade-paper); box-shadow: 0 2px #e5d8ba; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--arcade-paper);
+  box-shadow: 0 2px #e5d8ba;
+}
 .content { background-image: radial-gradient(#dfcfaf 1px, transparent 1px); background-size: 16px 16px; }
 .page-head {
   position: relative;
@@ -174,7 +180,7 @@ h2 { font-size: 1.24rem; }
     margin: 0;
     --home-gutter: clamp(9px, 4vw, 18px);
     padding: var(--home-gap) max(var(--home-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--home-gutter), env(safe-area-inset-left, 0px));
-    padding-bottom: max(var(--home-gap), env(safe-area-inset-bottom));
+    padding-bottom: calc(max(var(--home-gap), env(safe-area-inset-bottom, 0px)) + clamp(5px, 1dvh, 9px));
   }
   .home-fit .mobile-profit {
     display: flex;
