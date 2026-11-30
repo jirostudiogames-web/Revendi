@@ -1,0 +1,67 @@
+.topbar .topbar-controls { display: flex; align-items: center; gap: 7px; }
+.notification-bell { position: relative; width: 40px; height: 40px; padding: 3px; }
+.notification-bell-art {
+  display: block; width: 100%; height: 100%;
+  background: url('./assets/pixel/notification-bell.png') center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.notification-dot, .notification-list-dot {
+  display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c52e36;
+}
+.notification-dot { position: absolute; inset: 3px 3px auto auto; box-shadow: 0 0 0 2px var(--arcade-paper); }
+.topbar .topbar-controls > span { display: inline-block; }
+.daily-toggle { display: flex; align-items: center; gap: 7px; }
+.daily-toggle input { width: 18px; height: 18px; accent-color: var(--accent-ink); }
+.daily-time { max-width: 220px; }
+.notification-scroll-art {
+  width: 105px; aspect-ratio: 1; margin: 0 auto;
+  background: url('./assets/pixel/notification-scroll.png') center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.notification-dialog .panel-head { align-items: center; }
+.notification-copy { color: var(--arcade-ink); text-align: center; font-size: 1.18rem; overflow-wrap: anywhere; }
+.notification-author { margin: 9px 0 16px; text-align: center; }
+.notification-author a { color: var(--accent-ink); }
+.notification-list { margin: 0; padding: 0; list-style: none; }
+.notification-list li + li { border-top: 1px solid var(--line); }
+.notification-list button { width: 100%; padding: 9px 4px; text-align: left; background: none; border: 0; color: inherit; }
+.notification-list button:hover { background: #fff1c6; }
+.notification-list small { display: block; margin-top: 3px; overflow-wrap: anywhere; }
+.notification-list-dot { margin-right: 7px; vertical-align: middle; }
+
+.notification-dialog[open]::backdrop {
+  animation: revendi-notification-fade 260ms ease-out both;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notification-dialog[open] {
+    animation: revendi-notification-in 570ms cubic-bezier(.2, .72, .23, 1) both;
+  }
+  .notification-dialog[open] .notification-scroll-art {
+    animation: revendi-scroll-in 480ms 140ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-dialog[open],
+  .notification-dialog[open] .notification-scroll-art {
+    animation: revendi-notification-fade 340ms ease-out both;
+  }
+}
+
+@keyframes revendi-notification-in {
+  0% { opacity: 0; transform: translateY(40px) scale(.87); }
+  66% { opacity: 1; transform: translateY(-6px) scale(1.022); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes revendi-notification-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes revendi-scroll-in {
+  0% { opacity: 0; transform: translateY(14px) rotate(-17deg) scale(.7); }
+  72% { opacity: 1; transform: translateY(-4px) rotate(5deg) scale(1.08); }
+  100% { opacity: 1; transform: translateY(0) rotate(0) scale(1); }
+}

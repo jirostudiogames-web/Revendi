@@ -1,0 +1,62 @@
+.friends-dashboard { display: grid; gap: 18px; }
+.friends-profile {
+  display: grid;
+  grid-template-columns: minmax(90px, 158px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 3vw, 30px);
+  background: radial-gradient(ellipse at 12% 40%, #5c3761, transparent 55%), #301e39;
+  color: #fff1ca;
+  border-color: #8c5c66;
+}
+.friends-profile h2 { margin: 0; color: #ffe087; font-size: clamp(1.45rem, 4vw, 2.25rem); overflow-wrap: anywhere; }
+.friends-profile p { color: #e9cde2; margin: 4px 0 12px; overflow-wrap: anywhere; }
+.friends-profile-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.friends-profile-stats span { display: inline-flex; align-items: center; gap: 5px; font-size: .83rem; border: 1px solid #a07888; padding: 4px 8px; }
+.friends-avatar { width: 100%; }
+.friends-avatar figcaption { font-size: .72rem; }
+.friends-own-trophies { grid-column: 1 / -1; border-top: 1px solid #785b79; padding-top: 10px; }
+.friends-own-trophies summary { display: flex; justify-content: space-between; align-items: center; }
+.friends-own-trophies .friends-muted { color: #e9cde2; }
+.friends-link { display: inline-flex; align-items: center; width: fit-content; text-decoration: none; }
+
+.friends-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.friends-panel { min-width: 0; }
+.friends-panel h2 { margin: 0 0 8px; }
+.friends-panel p { margin: 8px 0; }
+.friends-search { display: flex; gap: 8px; }
+.friends-search input { min-width: 0; flex: 1; font: inherit; color: #382040; background: #fffdf6; border: 1px solid #bc9e68; padding: 8px; }
+.friends-search button, .friends-person button, .friends-board-heading button { white-space: nowrap; }
+.friends-muted { color: var(--muted); }
+.friends-list, .friends-board, .friends-trophy-list { list-style: none; padding: 0; margin: 10px 0 0; }
+.friends-person { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #dec9a7; }
+.friends-person strong { overflow-wrap: anywhere; }
+.friends-person small, .friends-trophy-list small { display: block; }
+.friends-person-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.friends-board-heading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: start; gap: 8px; }
+.friends-board details { border-bottom: 1px solid #dec9a7; }
+.friends-board-self { background: #fff1ba; }
+.friends-board-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto auto 16px;
+  align-items: center;
+  gap: clamp(6px, 2vw, 18px);
+  padding: 8px;
+}
+.friends-board-row strong, .friends-trophy-list strong { overflow-wrap: anywhere; }
+.friends-board-row small { font-weight: 500; }
+.friends-board-row::-webkit-details-marker, .friends-own-trophies summary::-webkit-details-marker { display: none; }
+.friends-board summary, .friends-own-trophies summary { list-style: none; cursor: pointer; }
+.friends-rank { display: grid; place-items: center; width: 28px; height: 28px; background: #35203d; color: #ffe48b; font-weight: 800; }
+.friends-board-level, .friends-board-count { white-space: nowrap; font-size: .86rem; }
+.friends-board-count { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.friends-board-detail { display: grid; grid-template-columns: minmax(64px, 112px) minmax(0, 1fr); align-items: start; gap: 10px; padding: 4px 8px 12px; }
+.friends-board-avatar figcaption { font-size: .68rem; }
+.friends-trophy-list { display: grid; gap: 6px; }
+.friends-trophy-list li { display: flex; align-items: center; gap: 7px; }
+.friends-trophy-list .trophy-sprite { width: 33px; height: 33px; flex: 0 0 33px; }
+.friends-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (max-width: 850px) {
+  .friends-tools { grid-template-columns: 1fr; }
+}

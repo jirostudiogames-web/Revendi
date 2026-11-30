@@ -1,0 +1,76 @@
+.story-character { margin: 0; display: grid; justify-items: center; }
+.story-character-art {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(3px 4px 0 #2d19366b);
+}
+.story-character-locked .story-character-art {
+  filter: brightness(0) drop-shadow(1px 0 0 #f5d487) drop-shadow(-1px 0 0 #f5d487);
+}
+.story-character-art-farmer { transform: scale(.9); }
+.story-outfit {
+  background-image: url('./assets/story/atuendos.png');
+  background-size: 200% 200%;
+  background-repeat: no-repeat;
+}
+.story-outfit-apprentice { background-position: 2.4% -3%; }
+.story-outfit-vendor { background-position: 97% -3%; }
+.story-outfit-merchant { background-position: 2.3% 97.5%; }
+.story-outfit-premium { background-position: 97.5% 97.5%; }
+.story-character figcaption {
+  padding: 4px 7px;
+  background: #312037;
+  border: 1px solid #edbf58;
+  color: #ffe588;
+  font-size: .79rem;
+  font-weight: 700;
+  text-align: center;
+}
+.story-outfit-guild, .story-outfit-port, .story-outfit-auction, .story-outfit-tower {
+  background-image: url('./assets/story/atuendos-maestros.png');
+}
+.story-outfit-guild { background-position: 2.3% -3%; }
+.story-outfit-port { background-position: 97% -3%; }
+.story-outfit-auction { background-position: 2.5% 97.5%; }
+.story-outfit-tower { background-position: 98% 97.5%; }
+
+.story-avatar-bust {
+  width: clamp(89px, 10vw, 130px);
+  aspect-ratio: 1.58;
+  position: relative;
+  overflow: hidden;
+  align-self: center;
+  justify-self: end;
+}
+.story-avatar-bust .story-character-art {
+  position: absolute;
+  inset: 0 auto auto 0;
+}
+.story-avatar-bust .story-character-art-farmer { transform: none; }
+
+@media (max-width: 730px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .home-fit .story-avatar-bust {
+    grid-area: 1 / 2;
+    width: clamp(38px, 9dvh, 73px);
+  }
+}
+
+.home-content { container: home-summary / inline-size; }
+.home-wizard-level {
+  justify-self: center;
+  color: var(--arcade-ink);
+  font: 800 clamp(.92rem, 2vw, 1.24rem)/1.15 Manrope, system-ui, sans-serif;
+  white-space: nowrap;
+}
+.home-wizard-actions { display: flex; align-items: center; justify-self: end; gap: 14px; }
+@container home-summary (min-width: 860px) {
+  .home-content > .page-head { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+}
+@media (max-width: 730px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .home-wizard-actions { display: contents; }
+  .home-fit .home-wizard-level { grid-area: 2 / 1 / auto / -1; font-size: .91rem; }
+  .home-fit .home-wizard-actions > .primary { grid-row: 3; }
+}

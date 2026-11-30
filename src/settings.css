@@ -1,0 +1,19 @@
+.notification-settings { max-width: 760px; }
+.notification-settings > p { margin-block: 10px; }
+.push-hint { padding: 10px 12px; background: #fff4cf; border: 1px dashed #b48836; }
+.push-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-bottom: 4px; margin: 14px 0 5px; }
+.push-actions button { max-width: 100%; white-space: normal; text-align: center; }
+.notification-settings button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 520px) {
+  .push-actions { flex-direction: column; }
+}
+.toast-settings { margin-top: 16px; }
+
+.profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.profile-fields input { width: 100%; }
+.profile-fields input[readonly] { background: #f3ebd9; color: var(--muted); }
+.profile-fields small { font-weight: 500; }
+.profile-settings + .notification-settings { margin-top: 16px; }
+@media (max-width: 520px) {
+  .profile-fields { grid-template-columns: minmax(0, 1fr); }
+}
