@@ -158,8 +158,8 @@ h2 { font-size: 1.24rem; }
   .home-fit .scrim { display: block; position: fixed; inset: 0; z-index: 2; border: 0; background: #24211780; }
   .home-fit .topbar {
     flex: none;
-    min-height: clamp(42px, 7dvh, 55px);
-    padding-inline: clamp(8px, 4vw, 18px);
+    --mobile-topbar-height: clamp(42px, 7dvh, 55px);
+    --mobile-topbar-gutter: clamp(8px, 4vw, 18px);
   }
   .home-fit .topbar > div { min-width: 0; gap: 5px; }
 
@@ -172,7 +172,8 @@ h2 { font-size: 1.24rem; }
     min-height: 0;
     width: 100%;
     margin: 0;
-    padding: var(--home-gap) clamp(9px, 4vw, 18px);
+    --home-gutter: clamp(9px, 4vw, 18px);
+    padding: var(--home-gap) max(var(--home-gutter), env(safe-area-inset-right, 0px)) 0 max(var(--home-gutter), env(safe-area-inset-left, 0px));
     padding-bottom: max(var(--home-gap), env(safe-area-inset-bottom));
   }
   .home-fit .mobile-profit {
@@ -336,3 +337,38 @@ h2 { font-size: 1.24rem; }
 }
 .friends-content > .friends-head p { color: #fff1d1; }
 .friends-content > .friends-head h1 { color: #ffe294; }
+
+@media (max-width: 730px), (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  :root:has(.topbar) { background-color: var(--arcade-ink); }
+  .topbar {
+    --mobile-topbar-height: 55px;
+    --mobile-topbar-gutter: clamp(14px, 4vw, 22px);
+    min-height: calc(var(--mobile-topbar-height) + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: max(var(--mobile-topbar-gutter), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--mobile-topbar-gutter), env(safe-area-inset-right, 0px));
+    background: var(--arcade-ink);
+    color: #fff;
+    border-bottom-color: #59405f;
+    box-shadow: 0 2px #1c1025;
+  }
+  .topbar .wizard-greeting { color: #fff; }
+  .topbar .wizard-greeting-label { color: #efe0ef; }
+  .topbar .mobile-menu { color: #fff; }
+  .topbar .icon-button:hover { background: #53335d; }
+  .topbar .demo-badge { background: #513558; color: #fff; }
+  .topbar :focus-visible { outline-color: var(--arcade-gold); }
+  .topbar .topbar-quote { display: none; }
+  .topbar:has(.topbar-quote) { display: flex; }
+
+  .sidebar {
+    padding-top: calc(26px + env(safe-area-inset-top, 0px));
+    padding-left: max(17px, env(safe-area-inset-left, 0px));
+    padding-bottom: max(18px, env(safe-area-inset-bottom, 0px));
+  }
+  .app:not(.home-fit) .content {
+    padding-left: max(clamp(18px, 3vw, 36px), env(safe-area-inset-left, 0px));
+    padding-right: max(clamp(18px, 3vw, 36px), env(safe-area-inset-right, 0px));
+    padding-bottom: max(32px, env(safe-area-inset-bottom, 0px));
+  }
+}
