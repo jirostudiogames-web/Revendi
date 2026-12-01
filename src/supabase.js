@@ -9,7 +9,7 @@ export async function loadMovements(userId, signal) {
   const size = 500;
   let last;
   while (true) {
-    let query = supabase.from('movements').select('id,type,date,amount,qty,name,price,note,ref,created_at,initial_stock')
+    let query = supabase.from('movements').select('id,type,date,amount,qty,name,price,note,ref,created_at,initial_stock,sales_channel_id')
       .eq('owner_id', userId).order('created_at').order('id').limit(size).abortSignal(signal);
     if (last) query = query.or(`created_at.gt.${last.created_at},and(created_at.eq.${last.created_at},id.gt.${last.id})`);
     const { data, error } = await query;
@@ -24,6 +24,7 @@ export async function saveMovements(rows) {
   const { error } = await supabase.from('movements').insert(rows.map(row => ({
     ...row, qty: row.qty ?? null, name: row.name ?? null, price: row.price ?? null, ref: row.ref ?? null,
     initial_stock: row.initial_stock ?? false,
+    sales_channel_id: row.sales_channel_id ?? null,
   })));
   if (error) throw error;
 }

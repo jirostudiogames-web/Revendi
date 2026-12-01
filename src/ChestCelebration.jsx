@@ -3,7 +3,17 @@ import { Image, X } from 'lucide-react';
 import TrophySprite from './TrophySprite';
 import { trophyAtLevel } from './storyTrophies';
 import { wallpaperAtLevel } from './storyWallpapers';
+import SpritePlayer from './SpritePlayer';
+import { chestClips, chestSheet } from './chestSprites';
 import './chest-celebration.css';
+
+const unlockTime = 1900;
+const revealTime = 4100;
+const sparks = [
+  [-81, -21, 0, 14], [76, -27, 90, 13], [-59, -65, 60, 10], [50, -80, 110, 15],
+  [-32, -85, 135, 11], [16, -92, 0, 17], [90, -55, 165, 9], [-90, -49, 180, 8],
+  [-47, -45, 240, 7], [61, -47, 265, 8], [31, -67, 245, 6], [-18, -70, 295, 8],
+];
 
 export default function ChestCelebration({ celebration, claimedWallpapers, onClaimWallpaper, onClose }) {
   const { level, levels } = celebration;
@@ -24,8 +34,8 @@ export default function ChestCelebration({ celebration, claimedWallpapers, onCla
   useEffect(() => { dialog.current.showModal(); }, []);
   useEffect(() => {
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const openTimer = window.setTimeout(() => setPhase(current => current === 'locked' ? 'open' : current), reducedMotion ? 650 : 2350);
-    const rewardsTimer = window.setTimeout(() => setPhase('rewards'), reducedMotion ? 1550 : 4100);
+    const openTimer = window.setTimeout(() => setPhase(current => current === 'locked' ? 'open' : current), reducedMotion ? 650 : unlockTime);
+    const rewardsTimer = window.setTimeout(() => setPhase('rewards'), reducedMotion ? 1550 : revealTime);
     return () => { clearTimeout(openTimer); clearTimeout(rewardsTimer); };
   }, []);
   useEffect(() => {
@@ -35,11 +45,19 @@ export default function ChestCelebration({ celebration, claimedWallpapers, onCla
   return <dialog ref={dialog} className={'movement inventory-details chest-celebration chest-phase-' + phase}
     aria-labelledby="chest-title" onCancel={event => { event.preventDefault(); onClose(); }}>
     <button type="button" className="icon-button chest-close" aria-label="Cerrar celebración" onClick={onClose}><X size={20} /></button>
-    <div className="chest-stage" aria-hidden="true">
+    <div className="chest-stage" aria-hidden="true" style={{ '--chest-unlock-time': unlockTime + 'ms' }}>
       <span className="chest-halo" />
-      <span className="chest-sparks"><i /><i /><i /><i /><i /><i /></span>
-      <span className="chest-art" />
-      {phase === 'locked' && <span className="chest-key" />}
+      {phase === 'open' && <span className="chest-rays" />}
+      <div className="chest-display">
+        <SpritePlayer sheet={chestSheet} clip={chestClips[phase]} className="chest-art" />
+        {phase === 'locked' && <><span className="chest-key" /><span className="chest-lock-flash" /></>}
+      </div>
+      {phase === 'open' && <span className="chest-sparks">
+        {sparks.map(([x, y, delay, size], index) => <i key={x} style={{
+          '--spark-x': x + 'px', '--spark-y': y + 'px', '--spark-delay': delay + 'ms',
+          '--spark-size': size + 'px', '--spark-color': index % 3 === 0 ? '#fff4ba' : '#ffd65b',
+        }} />)}
+      </span>}
     </div>
     {showingRewards ? <div className="chest-results">
       <h2 id="chest-title">¡Llegaste al nivel {level}!</h2>

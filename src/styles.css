@@ -146,7 +146,7 @@ form{display:grid;gap:12px}
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 2px 7px;
-  color: #2d1936;
+  color: inherit;
   line-height: 1.05;
 }
 .wizard-greeting::before {
@@ -160,7 +160,7 @@ form{display:grid;gap:12px}
 .topbar .wizard-greeting-label {
   grid-column: 2;
   display: block;
-  color: #654008;
+  color: #efe0ef;
   font-size: .64rem;
   font-weight: 800;
   letter-spacing: .055em;
@@ -189,7 +189,7 @@ form{display:grid;gap:12px}
     padding: 7px 0;
     border: 0;
     background: transparent;
-    color: #42244c;
+    color: #fff2d3;
     font-size: clamp(1.05rem, 1.45vw, 1.28rem);
     font-weight: 700;
     text-align: left;

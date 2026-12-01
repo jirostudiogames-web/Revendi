@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState } from 'react';
 import { create, createStore, useStore } from 'zustand';
 import { sample } from './ledger';
+import { fetchSalesChannels, persistSalesChannel, readDemoChannels, sortSalesChannels, writeDemoChannels } from './salesChannels';
 import { deleteLot, loadMovements, saveMovements, supabase } from './supabase';
 import { chestMilestone, initialStoryProgress } from './storyTrophies';
 import { wallpaperById } from './storyWallpapers';
@@ -31,11 +32,14 @@ export const useAuth = create(set => ({
 
 function createWorkspaceStore(userId) {
   let storyRequest = 0;
+  let channelsRequest = 0;
   const dismissed = new Set();
   return createStore((set, get) => ({
     rows: userId ? [] : JSON.parse(localStorage.getItem(demoLedger) || 'null') ?? sample,
     loadState: userId ? 'loading' : 'ready',
     ledgerRevision: 0,
+    salesChannels: userId ? [] : readDemoChannels(),
+    salesChannelsStatus: userId ? 'loading' : 'ready',
     profile: null,
     profileStatus: userId ? 'loading' : 'unavailable',
     profileRevision: 0,
@@ -57,6 +61,50 @@ function createWorkspaceStore(userId) {
     setProfile: profile => set({ profile }),
     retryLedger: () => set(state => ({ loadState: 'loading', ledgerRevision: state.ledgerRevision + 1 })),
     retryProfile: () => set(state => ({ profileStatus: 'loading', profileRevision: state.profileRevision + 1 })),
+
+    async loadChannels(signal) {
+      if (!userId) return;
+      const request = ++channelsRequest;
+      set({ salesChannelsStatus: 'loading' });
+      try {
+        const data = await fetchSalesChannels(userId, signal);
+        if (!signal?.aborted && request === channelsRequest) {
+          set({ salesChannels: sortSalesChannels(data), salesChannelsStatus: 'ready' });
+        }
+      } catch {
+        if (!signal?.aborted && request === channelsRequest) set({ salesChannelsStatus: 'error' });
+      }
+    },
+
+    async saveChannel(id, updates) {
+      const changes = { ...updates };
+      if ('name' in changes) {
+        changes.name = changes.name.normalize('NFKC').trim();
+        if (!changes.name || Array.from(changes.name).length > 60) {
+          throw new Error('Escribe un nombre de entre 1 y 60 caracteres.');
+        }
+      }
+
+      let saved;
+      if (userId) saved = await persistSalesChannel(userId, id, changes);
+      else {
+        const { salesChannels } = get();
+        const existing = salesChannels.find(channel => channel.id === id);
+        if (id && !existing) throw new Error('No se encontró el canal.');
+        if (changes.name && salesChannels.some(channel =>
+          channel.id !== id && channel.name.toLowerCase() === changes.name.toLowerCase())) {
+          throw new Error('Ya tienes un canal con ese nombre.');
+        }
+        saved = { ...(existing ?? { id: crypto.randomUUID(), archived: false }), ...changes };
+      }
+
+      channelsRequest += 1;
+      set(({ salesChannels }) => {
+        const list = sortSalesChannels([...salesChannels.filter(channel => channel.id !== saved.id), saved]);
+        if (!userId) writeDemoChannels(list);
+        return { salesChannels: list, salesChannelsStatus: 'ready' };
+      });
+    },
 
     async loadLedger(signal) {
       if (!userId) return;

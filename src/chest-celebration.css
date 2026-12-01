@@ -19,52 +19,72 @@
   isolation: isolate;
   display: grid;
   place-items: center;
-  width: min(100%, 248px);
-  height: clamp(150px, 35dvh, 208px);
+  width: min(100%, 290px);
+  height: clamp(156px, 40dvh, 250px);
   margin-inline: auto;
 }
-.chest-art {
-  width: min(74%, 160px);
+.chest-display {
+  position: relative;
+  width: min(76%, clamp(140px, 35dvh, 220px));
   aspect-ratio: 1;
-  background: url('./assets/story/cofres.png') no-repeat 7% 63% / 240% 120%;
-  image-rendering: pixelated;
-  z-index: 1;
 }
-.chest-phase-open .chest-art, .chest-phase-rewards .chest-art { background-position: 93% 63%; }
-.chest-key {
+.chest-art { width: 100%; }
+.chest-key, .chest-lock-flash {
   position: absolute;
-  top: 17%;
-  left: 38%;
-  z-index: 2;
-  width: 74px;
+  left: 43.3%;
+  top: 70.4%;
   aspect-ratio: 1;
+  pointer-events: none;
+}
+.chest-key {
+  z-index: 2;
+  width: 34%;
+  margin-left: -4.76%;
+  margin-top: -28.9%;
+  transform-origin: 14% 85%;
+  opacity: 0;
   background: url('./assets/story/llave-cofre.png') center / contain no-repeat;
   image-rendering: pixelated;
 }
-.chest-halo {
-  position: absolute;
-  inset: 4%;
-  background: radial-gradient(ellipse, #eeb64c9c, #f3c56338 36%, transparent 69%);
-  opacity: .5;
+.chest-lock-flash {
+  z-index: 3;
+  width: 33%;
+  translate: -50% -50%;
+  background: radial-gradient(#fff5bc, #ffcf5270 25%, transparent 66%);
+  opacity: 0;
 }
-.chest-sparks { position: absolute; inset: 0; }
+.chest-halo, .chest-rays {
+  position: absolute;
+  inset: 2%;
+  pointer-events: none;
+}
+.chest-halo {
+  background: radial-gradient(ellipse at 50% 56%, #ffd971bd, #f3c56338 36%, transparent 70%);
+  opacity: .26;
+}
+.chest-rays {
+  background: repeating-conic-gradient(from 9deg at 50% 56%, #ffd57982 0deg 5deg, transparent 8deg 32deg);
+  mask-image: radial-gradient(ellipse at 50% 56%, #000 8%, #000a 30%, transparent 68%);
+  opacity: 0;
+}
+.chest-sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
 .chest-sparks i {
   position: absolute;
-  width: 12px;
-  height: 12px;
-  left: var(--spark-x);
-  top: var(--spark-y);
-  background: #ffe778;
+  left: 50%;
+  top: 57%;
+  width: var(--spark-size);
+  aspect-ratio: 1;
+  background: var(--spark-color);
   clip-path: polygon(40% 0, 60% 0, 60% 40%, 100% 40%, 100% 60%, 60% 60%, 60% 100%, 40% 100%, 40% 60%, 0 60%, 0 40%, 40% 40%);
+  opacity: 0;
 }
-.chest-sparks i:nth-child(1) { --spark-x: 14%; --spark-y: 43%; --spark-delay: 0ms; }
-.chest-sparks i:nth-child(2) { --spark-x: 25%; --spark-y: 21%; --spark-delay: 120ms; }
-.chest-sparks i:nth-child(3) { --spark-x: 39%; --spark-y: 8%; --spark-delay: 220ms; }
-.chest-sparks i:nth-child(4) { --spark-x: 65%; --spark-y: 12%; --spark-delay: 95ms; }
-.chest-sparks i:nth-child(5) { --spark-x: 78%; --spark-y: 23%; --spark-delay: 175ms; }
-.chest-sparks i:nth-child(6) { --spark-x: 83%; --spark-y: 49%; --spark-delay: 275ms; }
 .chest-phase-rewards .chest-stage { height: 104px; }
-.chest-phase-rewards .chest-art { width: 92px; }
+.chest-phase-rewards .chest-display { width: 100px; }
 .chest-rewards {
   max-height: min(32dvh, 235px);
   overflow-y: auto;
@@ -80,39 +100,56 @@
 .chest-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chest-phase-locked .chest-art { animation: revendi-chest-shake 1420ms 200ms ease-in-out both; }
-  .chest-key { animation: revendi-chest-key 2240ms ease-out both; }
-  .chest-phase-locked .chest-sparks i { animation: revendi-chest-spark 1350ms var(--spark-delay) ease both; }
-  .chest-phase-open .chest-art { animation: revendi-chest-pop 850ms cubic-bezier(.19,.78,.34,1) both; }
-  .chest-phase-open .chest-halo { animation: revendi-chest-glow 1050ms ease-out both; }
-  .chest-phase-open .chest-sparks i { animation: revendi-chest-spark 920ms var(--spark-delay) ease both; }
+  .chest-phase-locked .chest-art { animation: revendi-chest-shake 880ms 160ms ease-in-out both; }
+  .chest-key { animation: revendi-chest-key var(--chest-unlock-time) ease-out both; }
+  .chest-lock-flash { animation: revendi-lock-flash 370ms 1480ms ease-out both; }
+  .chest-phase-open .chest-halo { animation: revendi-chest-glow 1480ms 290ms ease-out both; }
+  .chest-phase-open .chest-rays { animation: revendi-chest-rays 1090ms 365ms ease-out both; }
+  .chest-phase-open .chest-sparks i {
+    animation: revendi-chest-spark 950ms calc(400ms + var(--spark-delay)) ease-out both;
+  }
   .chest-results { animation: revendi-chest-rewards 420ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chest-phase-open .chest-halo, .chest-phase-open .chest-rays { opacity: .65; }
+  .chest-phase-open .chest-sparks i {
+    opacity: .8;
+    transform: translate(var(--spark-x), var(--spark-y)) scale(.65);
+  }
 }
 @keyframes revendi-chest-shake {
   0%, 100% { transform: none; }
-  15%, 44%, 72% { transform: translateX(-5px) rotate(-4deg); }
-  29%, 57%, 85% { transform: translateX(5px) rotate(4deg); }
+  24%, 55% { transform: translateX(-4px) rotate(-4deg); }
+  38%, 72% { transform: translateX(4px) rotate(4deg); }
 }
 @keyframes revendi-chest-key {
-  0%, 21% { opacity: 0; transform: translate(70px, -34px) rotate(30deg); }
-  55% { opacity: 1; transform: translate(32px, -5px) rotate(12deg); }
-  82% { opacity: 1; transform: translate(0, 40px) rotate(-20deg); }
-  100% { opacity: 1; transform: translate(0, 40px) rotate(8deg); }
+  0% { opacity: 0; transform: translate(116%, -140%) rotate(25deg) scale(.68); }
+  18% { opacity: 1; }
+  53% { opacity: 1; transform: translate(43%, -42%) rotate(14deg); }
+  70% { opacity: 1; transform: none; }
+  78% { transform: rotate(-23deg); }
+  89% { opacity: 1; transform: rotate(32deg); }
+  100% { opacity: 0; transform: rotate(32deg) scale(.8); }
+}
+@keyframes revendi-lock-flash {
+  0%, 100% { opacity: 0; transform: scale(.4); }
+  25% { opacity: 1; transform: scale(1); }
 }
 @keyframes revendi-chest-spark {
-  0%, 100% { opacity: 0; transform: translateY(12px) scale(.45); }
-  43% { opacity: 1; transform: translateY(-4px) scale(1.25); }
-  70% { opacity: .8; transform: translateY(-11px) scale(.8); }
-}
-@keyframes revendi-chest-pop {
-  0% { transform: scale(.84); }
-  45% { transform: translateY(-8px) scale(1.13); }
-  100% { transform: none; }
+  0% { opacity: 0; transform: scale(.15); }
+  22% { opacity: 1; }
+  56% { opacity: 1; transform: translate(var(--spark-x), var(--spark-y)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--spark-x), calc(var(--spark-y) + 18px)) scale(.35); }
 }
 @keyframes revendi-chest-glow {
-  0% { opacity: .35; transform: scale(.8); }
-  38% { opacity: 1; transform: scale(1.22); }
-  100% { opacity: .65; transform: scale(1); }
+  0% { opacity: .3; transform: scale(.75); }
+  26% { opacity: 1; transform: scale(1.19); }
+  100% { opacity: .36; transform: scale(1); }
+}
+@keyframes revendi-chest-rays {
+  0% { opacity: 0; transform: scale(.65); }
+  24% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.17); }
 }
 @keyframes revendi-chest-rewards {
   from { opacity: 0; transform: translateY(7px); }

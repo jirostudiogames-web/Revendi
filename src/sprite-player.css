@@ -1,0 +1,7 @@
+.sprite-player { display: block; }
+.sprite-player-frame {
+  display: block;
+  width: 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}

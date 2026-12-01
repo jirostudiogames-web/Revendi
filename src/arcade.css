@@ -32,12 +32,12 @@
 .brand { font-size: 1.9rem; }
 .brand small { font-family: "DM Sans", system-ui, sans-serif; }
 .brand > .pixel-sprite { --sprite-size: 49px; display: inline-block; height: auto; border-radius: 0; background-color: transparent; }
-.sidebar {
+.sidebar, .topbar {
   background-color: var(--arcade-ink);
   background-image: radial-gradient(#503658 1px, transparent 1px);
   background-size: 12px 12px;
-  border-right: 4px solid #1c1025;
 }
+.sidebar { border-right: 4px solid #1c1025; }
 .sidebar .brand small, .sidebar-bottom small { color: #e2ccd9; }
 .sidebar :is(button, nav a) { color: #f2e5ec; border-radius: 3px; font-weight: 700; }
 .sidebar :is(button, nav a):hover { background: #53335d; color: #ffea9a; }
@@ -48,9 +48,14 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--arcade-paper);
-  box-shadow: 0 2px #e5d8ba;
+  color: #fff;
+  border-bottom-color: #59405f;
+  box-shadow: 0 2px #1c1025;
 }
+.topbar .mobile-menu { color: inherit; }
+.topbar .icon-button:hover { background: #53335d; }
+.topbar .demo-badge { background: #513558; color: #fff; }
+.topbar :focus-visible { outline-color: var(--arcade-gold); }
 .content { background-image: radial-gradient(#dfcfaf 1px, transparent 1px); background-size: 16px 16px; }
 .page-head {
   position: relative;
@@ -330,6 +335,8 @@ h2 { font-size: 1.24rem; }
 }
 
 .sidebar-sprite-amigos { background: url('./assets/pixel/amigos.png') center / contain no-repeat; }
+.sidebar-lab-icon { flex: 0 0 28px; color: #ffd85f; }
+.sidebar nav a.active .sidebar-lab-icon { color: inherit; }
 .friends-workspace { --workspace-art: url('./assets/rooms/taberna-de-amigos.jpg'); }
 .friends-content > .friends-head {
   min-height: clamp(165px, 22vw, 270px);
@@ -353,17 +360,7 @@ h2 { font-size: 1.24rem; }
     padding-top: env(safe-area-inset-top, 0px);
     padding-left: max(var(--mobile-topbar-gutter), env(safe-area-inset-left, 0px));
     padding-right: max(var(--mobile-topbar-gutter), env(safe-area-inset-right, 0px));
-    background: var(--arcade-ink);
-    color: #fff;
-    border-bottom-color: #59405f;
-    box-shadow: 0 2px #1c1025;
   }
-  .topbar .wizard-greeting { color: #fff; }
-  .topbar .wizard-greeting-label { color: #efe0ef; }
-  .topbar .mobile-menu { color: #fff; }
-  .topbar .icon-button:hover { background: #53335d; }
-  .topbar .demo-badge { background: #513558; color: #fff; }
-  .topbar :focus-visible { outline-color: var(--arcade-gold); }
   .topbar .topbar-quote { display: none; }
   .topbar:has(.topbar-quote) { display: flex; }
 

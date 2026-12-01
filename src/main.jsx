@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useAuth, useWorkspace, WorkspaceProvider } from './appStore';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowDownLeft, ArrowUpRight, Box, ChevronDown,
+  ArrowDownLeft, ArrowUpRight, Box, ChevronDown, FlaskConical,
   Menu, Plus, ReceiptText, ShoppingBag, Wallet, X,
 } from 'lucide-react';
 import { isLot, lotCost, money, prettyDate, sum, summarize, today, types } from './ledger';
@@ -13,8 +13,10 @@ import './arcade.css';
 import './inventory.css';
 import Settings, { registerWorker } from './Settings';
 import ProfileSettings from './ProfileSettings';
+import SalesChannelSettings from './SalesChannelSettings';
 import TopbarQuote from './TopbarQuote';
 import SidebarMusicPlayer from './SidebarMusicPlayer';
+import { enableButtonSounds } from './buttonSounds';
 import { StoryAvatarBust } from './StoryAvatar';
 import { getStoryLevel } from './storyLevels';
 import { DailySettings, NotificationCenter } from './Notifications';
@@ -24,6 +26,8 @@ const Gallery = lazy(() => import('./Gallery'));
 const StoryPath = lazy(() => import('./StoryPath'));
 const TrophyRoom = lazy(() => import('./TrophyRoom'));
 const Friends = lazy(() => import('./Friends'));
+const SpriteLab = lazy(() => import('./SpriteLab'));
+const showSpriteLab = import.meta.env.VITE_SPRITE_LAB !== 'false';
 const ChestCelebration = lazy(() => import('./ChestCelebration'));
 
 
@@ -36,6 +40,7 @@ const entries = [
   ['amigos', 'Amigos'],
   ['galeria', 'Galería'],
   ['configuracion', 'Configuración'],
+  ...(showSpriteLab ? [['laboratorio', 'Laboratorio']] : []),
 ];
 const movementLabel = row => row.initial_stock ? 'Inventario inicial' : types[row.type];
 const icons = { contribution: Wallet, purchase: ShoppingBag, own: Box, sale: ArrowUpRight, expense: ReceiptText, withdrawal: ArrowDownLeft };
@@ -50,6 +55,7 @@ const pageInfo = {
 const newest = rows => [...rows].reverse().sort((a, b) => b.date.localeCompare(a.date));
 
 function SidebarSprite({ name }) {
+  if (name === 'laboratorio') return <FlaskConical size={22} className="sidebar-lab-icon" aria-hidden="true" />;
   return <span className={'sidebar-sprite sidebar-sprite-' + name} aria-hidden="true" />;
 }
 
@@ -160,22 +166,46 @@ function SalesChart({ rows }) {
 }
 
 function Activity({ rows, lots, compact, onAll }) {
+  const salesChannels = useWorkspace(state => state.salesChannels);
   const [filter, setFilter] = useState('');
-  const filtered = newest(rows).filter(row => !filter || (row.initial_stock ? 'initial_stock' : row.type) === filter);
+  const [channelFilter, setChannelFilter] = useState('');
+  const channelsById = new Map(salesChannels.map(channel => [channel.id, channel.name]));
+  const filtered = newest(rows).filter(row => {
+    if (filter && (row.initial_stock ? 'initial_stock' : row.type) !== filter) return false;
+    if (!channelFilter) return true;
+    if (row.type !== 'sale') return false;
+    return channelFilter === 'unspecified' ? !row.sales_channel_id : row.sales_channel_id === channelFilter;
+  });
   const visible = compact ? filtered.slice(0, 4) : filtered;
   return <section className="panel">
     <div className="panel-head"><div><h2>{compact ? 'Actividad reciente' : 'Historial'}</h2><p>{compact ? 'Últimos movimientos registrados' : filtered.length + ' movimientos'}</p></div>
-      {!compact && <select aria-label="Filtrar por movimiento" value={filter} onChange={e => setFilter(e.target.value)}>
-        <option value="">Todos los tipos</option><option value="initial_stock">Inventario inicial</option>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-      </select>}
+      {!compact && <div className="sale-history-filters">
+        <select aria-label="Filtrar por movimiento" value={filter} onChange={event => {
+          setFilter(event.target.value);
+          if (event.target.value && event.target.value !== 'sale') setChannelFilter('');
+        }}>
+          <option value="">Todos los tipos</option><option value="initial_stock">Inventario inicial</option>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
+        <select aria-label="Filtrar por canal de venta" value={channelFilter} onChange={event => {
+          setChannelFilter(event.target.value);
+          if (event.target.value) setFilter('sale');
+        }}>
+          <option value="">Todos los canales</option>
+          <option value="unspecified">Sin especificar</option>
+          {salesChannels.map(channel => <option value={channel.id} key={channel.id}>{channel.name}{channel.archived ? ' (archivado)' : ''}</option>)}
+        </select>
+      </div>}
     </div>
+    {channelFilter && <p className="chart-foot">Total cobrado en estas ventas <strong>{money(sum(filtered))}</strong></p>}
     <div className="activity">{visible.map(row => {
       const Icon = icons[row.type];
       const name = row.name || lots.find(lot => lot.id === row.ref)?.name;
+      const channelName = row.sales_channel_id ? channelsById.get(row.sales_channel_id) ?? 'Canal guardado' : 'Sin especificar';
       const out = !row.initial_stock && ['purchase', 'expense', 'withdrawal'].includes(row.type);
       return <div className="activity-row" key={row.id}>
         <span className={'activity-icon ' + (out ? 'out' : '')}><Icon size={17} /></span>
-        <div><b>{name || row.note || movementLabel(row)}</b><small>{movementLabel(row)}{row.qty ? ' · ' + row.qty + ' pzas.' : ''} · {prettyDate(row.date)}{!compact && name && row.note ? ' · ' + row.note : ''}</small></div>
+        <div><b>{name || row.note || movementLabel(row)}</b><small>{movementLabel(row)}{row.qty ? ' · ' + row.qty + ' pzas.' : ''} · {prettyDate(row.date)}{!compact && name && row.note ? ' · ' + row.note : ''}</small>
+          {row.type === 'sale' && (!compact || row.sales_channel_id) && <small className="activity-channel">Canal · {channelName}</small>}</div>
         <strong className={out ? '' : 'positive'}>{row.initial_stock ? money(row.amount) : row.amount ? (out ? '−' : '+') + money(row.amount) : '—'}</strong>
       </div>;
     })}{!visible.length && <p className="empty">No hay movimientos para mostrar.</p>}</div>
@@ -248,6 +278,9 @@ function Inventory({ lots, onAdd, onSell, onDelete }) {
 }
 
 function Movement({ initial, data, rows, onSave, onClose }) {
+  const salesChannels = useWorkspace(state => state.salesChannels);
+  const salesChannelsStatus = useWorkspace(state => state.salesChannelsStatus);
+  const activeChannels = salesChannels.filter(channel => !channel.archived);
   const [choice, setChoice] = useState(initial.type);
   const initialStock = choice === 'initial_stock';
   const type = initialStock ? 'purchase' : choice;
@@ -286,6 +319,7 @@ function Movement({ initial, data, rows, onSave, onClose }) {
       if (saving) return;
       const fields = new FormData(event.currentTarget);
       const name = fields.get('name')?.trim();
+      const salesChannelId = sale ? fields.get('salesChannelId') : null;
       if (adding && !name) return setError('Escribe el nombre del producto.');
       if (showQty && (!Number.isSafeInteger(qty) || qty < 1)) return setError('Revisa la cantidad.');
       if (sale && (!lot || qty > lot.stock)) return setError('No hay suficientes piezas en ese lote.');
@@ -299,6 +333,7 @@ function Movement({ initial, data, rows, onSave, onClose }) {
       }
       const movement = { id: crypto.randomUUID(), type, date: today(), amount: initialStock ? lotOutlay : total, note: fields.get('note').trim(),
         ...(initialStock ? { initial_stock: true } : {}),
+        ...(salesChannelId ? { sales_channel_id: salesChannelId } : {}),
         ...(showQty ? { qty } : {}), ...(adding ? { name, price } : {}), ...(linked && ref ? { ref } : {}) };
       const extraExpenses = initialStock ? [] : [['Envío o transporte', shippingCost], ['Otros gastos', otherCost]]
         .filter(([, amount]) => amount > 0)
@@ -330,6 +365,14 @@ function Movement({ initial, data, rows, onSave, onClose }) {
         <option value="">{sale ? 'Elige un lote' : 'Gasto general'}</option>
         {data.lots.filter(item => !sale || item.stock > 0).map(item => <option key={item.id} value={item.id}>{item.name} · {item.stock} disp. · {prettyDate(item.date)} · {money(item.amount / item.qty)} c/u</option>)}
       </select></label>}
+      {sale && <label>Canal de venta<select name="salesChannelId" defaultValue="" disabled={salesChannelsStatus === 'loading'}>
+        <option value="">Sin especificar</option>
+        {activeChannels.map(channel => <option key={channel.id} value={channel.id}>{channel.name}</option>)}
+      </select>
+        {salesChannelsStatus === 'loading' && <small>Cargando canales…</small>}
+        {salesChannelsStatus === 'error' && <small>No pudimos cargar tus canales. Puedes reintentar en Configuración.</small>}
+        {salesChannelsStatus === 'ready' && !activeChannels.length && <small>Puedes agregar canales en Configuración → Canales de venta.</small>}
+      </label>}
       {purchase && <label>Cómo capturar el costo<select value={costMode} onChange={event => { setCostMode(event.target.value); setAmount(''); }}>
         <option value="lot">Costo total del lote</option><option value="unit">Costo por pieza</option>
       </select></label>}
@@ -356,6 +399,7 @@ function Movement({ initial, data, rows, onSave, onClose }) {
 }
 
 function AuthLayout() {
+  useEffect(enableButtonSounds, []);
   const setAccount = useAuth(state => state.setAccount);
   useEffect(() => {
     if (!supabase) return;
@@ -404,11 +448,12 @@ function Workspace({ account }) {
     camino: 'story', trofeos: 'trophy', amigos: 'friends', configuracion: 'settings', galeria: 'gallery',
   }[page];
   const {
-    rows, loadState, ledgerRevision, loadLedger, profile, profileRevision, loadProfile, storyProgress,
+    rows, loadState, ledgerRevision, loadLedger, loadChannels, profile, profileRevision, loadProfile, storyProgress,
     syncStoryLevel, chestCelebration, dismissChest, claimWallpaper, drawer, setDrawer, movement, setMovement,
     notice, notify, clearNotice, incomingNotification, setIncomingNotification, saveEntries, loadStory,
   } = useWorkspace(useShallow(state => ({
     rows: state.rows, loadState: state.loadState, ledgerRevision: state.ledgerRevision, loadLedger: state.loadLedger,
+    loadChannels: state.loadChannels,
     profile: state.profile, profileRevision: state.profileRevision, loadProfile: state.loadProfile,
     storyProgress: state.storyProgress, syncStoryLevel: state.syncStoryLevel,
     chestCelebration: state.chestQueue[0], dismissChest: state.dismissChest, claimWallpaper: state.claimWallpaper,
@@ -421,6 +466,11 @@ function Workspace({ account }) {
     void loadLedger(controller.signal);
     return () => controller.abort();
   }, [ledgerRevision, loadLedger]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadChannels(controller.signal);
+    return () => controller.abort();
+  }, [loadChannels]);
   useEffect(() => {
     const controller = new AbortController();
     void loadProfile(controller.signal);
@@ -520,7 +570,7 @@ function WorkspacePage({ page }) {
           </div>
         </section>
       )}
-      {page !== 'camino' && page !== 'trofeos' && (
+      {page !== 'camino' && page !== 'trofeos' && page !== 'laboratorio' && (
         <div className={isFinancial ? 'page-head' : page === 'amigos' ? 'page-head friends-head' : 'page-head gallery-head'}>
           <div><h1>{pageInfo[page][0]}</h1><p>{pageInfo[page][1]}</p></div>
           {page === 'resumen' ? loadState === 'ready' && <>
@@ -554,12 +604,14 @@ function WorkspacePage({ page }) {
       {page === 'trofeos' && <Suspense fallback={<p role="status">Abriendo la sala de trofeos…</p>}>
         <TrophyRoom highestLevel={highestStoryLevel} onOpenStory={() => navigate('/camino')} />
       </Suspense>}
+      {page === 'laboratorio' && <Suspense fallback={<p role="status">Abriendo Laboratorio…</p>}><SpriteLab /></Suspense>}
       {page === 'amigos' && <Suspense fallback={<p role="status">Abriendo Amigos…</p>}>
         <Friends account={account} profile={profile} profileStatus={profileStatus} onRetry={retryProfile} />
       </Suspense>}
       {page === 'configuracion' && <>
         <ProfileSettings account={account} profile={profile} status={profileStatus}
           onSaved={setProfile} onRetry={retryProfile} />
+        <SalesChannelSettings />
         <Settings signedIn={!!account} onTestToast={() => notify('Este es un aviso de prueba.')} onNotification={setIncomingNotification} />
         <DailySettings account={account} onQuote={setIncomingNotification} />
       </>}

@@ -1,0 +1,17 @@
+.settings-content .sales-channel-settings .sales-channel-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.sales-channel-form label { flex: 1 1 170px; min-width: 0; }
+.sales-channel-form input { width: 100%; }
+.sales-channel-list { list-style: none; padding: 0; margin: 12px 0 0; }
+.sales-channel-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+.sales-channel-row form, .sales-channel-row .error { width: 100%; }
+.sales-channel-name { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; overflow-wrap: anywhere; }
+.sales-channel-actions, .sale-history-filters { display: flex; flex-wrap: wrap; gap: 7px; }
+.sales-channel-actions button { min-height: 38px; padding: 6px 9px; }
+.sales-channel-empty { margin-top: 9px; }
+.sale-history-filters select { max-width: 100%; }
+.activity-channel { display: block; color: var(--accent-ink); margin-top: 3px; }
