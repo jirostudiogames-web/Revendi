@@ -1,0 +1,28 @@
+.danger-zone { border-color: #935054; background: #fff5ee; }
+.danger-zone-heading { display: flex; align-items: center; gap: 9px; color: #932e40; }
+.danger-zone-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #e5c1ba;
+  padding-block: 12px;
+  margin-top: 10px;
+}
+.danger-zone-row h3 { margin: 0 0 4px; font-size: .98rem; color: #502331; }
+.danger-zone-row p { margin: 0; }
+.danger-zone-trigger { border-color: #a85858; color: #862b38; }
+.danger-button {
+  border-color: #792639;
+  background: #9c3346;
+  color: #fff7ee;
+  box-shadow: 0 3px #70283a;
+}
+.danger-button:hover { background: #85263a; color: #fff7ee; }
+.danger-dialog { border-color: #935054; box-shadow: 5px 5px #9b5059; }
+.danger-dialog::backdrop { background: #2d1936b8; }
+.danger-dialog > p { margin-block: 10px 14px; }
+.danger-dialog .form-actions { flex-wrap: wrap; }
+@media (max-width: 580px) {
+  .danger-zone-row { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+}

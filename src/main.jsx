@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider, ScrollRestoration, useLocation, useMatches, useNavigate, useOutletContext } from 'react-router-dom';
+import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider, ScrollRestoration, useLocation, useMatches, useNavigate, useNavigation, useOutletContext } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuth, useWorkspace, WorkspaceProvider } from './appStore';
 import { createRoot } from 'react-dom/client';
@@ -14,6 +14,7 @@ import './inventory.css';
 import Settings, { registerWorker } from './Settings';
 import ProfileSettings from './ProfileSettings';
 import SalesChannelSettings from './SalesChannelSettings';
+import DangerZone from './DangerZone';
 import TopbarQuote from './TopbarQuote';
 import SidebarMusicPlayer from './SidebarMusicPlayer';
 import { enableButtonSounds } from './buttonSounds';
@@ -21,12 +22,16 @@ import { StoryAvatarBust } from './StoryAvatar';
 import { getStoryLevel } from './storyLevels';
 import { DailySettings, NotificationCenter } from './Notifications';
 import { supabase } from './supabase';
+import SectionLoading from './SectionLoading';
+import { preloadImage, preloadSectionAssets } from './sectionAssets';
 
-const Gallery = lazy(() => import('./Gallery'));
-const StoryPath = lazy(() => import('./StoryPath'));
-const TrophyRoom = lazy(() => import('./TrophyRoom'));
-const Friends = lazy(() => import('./Friends'));
-const SpriteLab = lazy(() => import('./SpriteLab'));
+const sectionViews = {
+  galeria: () => import('./Gallery'),
+  camino: () => import('./StoryPath'),
+  trofeos: () => import('./TrophyRoom'),
+  amigos: () => import('./Friends'),
+  laboratorio: () => import('./SpriteLab'),
+};
 const showSpriteLab = import.meta.env.VITE_SPRITE_LAB !== 'false';
 const ChestCelebration = lazy(() => import('./ChestCelebration'));
 
@@ -42,6 +47,8 @@ const entries = [
   ['configuracion', 'Configuración'],
   ...(showSpriteLab ? [['laboratorio', 'Laboratorio']] : []),
 ];
+const sectionNames = new Map(entries);
+const financialSections = new Set(['resumen', 'inventario', 'movimientos']);
 const movementLabel = row => row.initial_stock ? 'Inventario inicial' : types[row.type];
 const icons = { contribution: Wallet, purchase: ShoppingBag, own: Box, sale: ArrowUpRight, expense: ReceiptText, withdrawal: ArrowDownLeft };
 const pageInfo = {
@@ -398,6 +405,15 @@ function Movement({ initial, data, rows, onSave, onClose }) {
   </dialog>;
 }
 
+function sectionName(pathname) {
+  return sectionNames.get(pathname?.split('/').filter(Boolean).at(-1)?.toLowerCase());
+}
+
+function usePendingSectionName() {
+  const navigation = useNavigation();
+  return navigation.state === 'loading' ? sectionName(navigation.location?.pathname) : null;
+}
+
 function AuthLayout() {
   useEffect(enableButtonSounds, []);
   const setAccount = useAuth(state => state.setAccount);
@@ -406,11 +422,18 @@ function AuthLayout() {
     const { data } = supabase.auth.onAuthStateChange((_event, session) => setAccount(session?.user ?? null));
     return () => data.subscription.unsubscribe();
   }, [setAccount]);
-  return <><Outlet /><ScrollRestoration /></>;
+  const pendingName = usePendingSectionName();
+  const currentSection = sectionName(useLocation().pathname);
+  const loadingWithoutWorkspace = pendingName && !currentSection;
+  return <>
+    <div inert={loadingWithoutWorkspace ? true : undefined}><Outlet /></div>
+    <ScrollRestoration />
+    {loadingWithoutWorkspace && <SectionLoading name={pendingName} />}
+  </>;
 }
 
 function Connecting() {
-  return <main className="login"><div className="login-card" role="status">Conectando con Revendi…</div></main>;
+  return <SectionLoading />;
 }
 
 function LoginRoute() {
@@ -441,6 +464,7 @@ function RequireAccount() {
 
 function Workspace({ account }) {
   const userId = account?.id;
+  const pendingName = usePendingSectionName();
   const logout = useAuth(state => state.logout);
   const page = useMatches().at(-1).handle?.page ?? 'resumen';
   const sectionTheme = {
@@ -449,11 +473,13 @@ function Workspace({ account }) {
   }[page];
   const {
     rows, loadState, ledgerRevision, loadLedger, loadChannels, profile, profileRevision, loadProfile, storyProgress,
+    storyStatus, profileStatus, salesChannelsStatus,
     syncStoryLevel, chestCelebration, dismissChest, claimWallpaper, drawer, setDrawer, movement, setMovement,
     notice, notify, clearNotice, incomingNotification, setIncomingNotification, saveEntries, loadStory,
   } = useWorkspace(useShallow(state => ({
     rows: state.rows, loadState: state.loadState, ledgerRevision: state.ledgerRevision, loadLedger: state.loadLedger,
     loadChannels: state.loadChannels,
+    storyStatus: state.storyStatus, profileStatus: state.profileStatus, salesChannelsStatus: state.salesChannelsStatus,
     profile: state.profile, profileRevision: state.profileRevision, loadProfile: state.loadProfile,
     storyProgress: state.storyProgress, syncStoryLevel: state.syncStoryLevel,
     chestCelebration: state.chestQueue[0], dismissChest: state.dismissChest, claimWallpaper: state.claimWallpaper,
@@ -502,7 +528,13 @@ function Workspace({ account }) {
     };
   }, [userId, loadStory]);
 
-  return <div className={page === 'resumen' && loadState === 'ready' ? 'app home-fit' : 'app'}>
+  const waitingForData = (financialSections.has(page) && loadState === 'loading')
+    || (page === 'camino' && storyStatus === 'loading')
+    || (page === 'amigos' && profileStatus === 'loading')
+    || (page === 'configuracion' && (profileStatus === 'loading' || salesChannelsStatus === 'loading'));
+
+  return <>
+  <div className={page === 'resumen' && loadState === 'ready' ? 'app home-fit' : 'app'}>
     {notice && <aside className="feedback-toast">
       <span role="status">{notice.message}</span>
       <button type="button" className="icon-button" aria-label="Cerrar aviso" onClick={clearNotice}><X size={18} /></button>
@@ -515,7 +547,8 @@ function Workspace({ account }) {
       <div className="sidebar-bottom"><SidebarMusicPlayer /><div className="account"><span className="avatar">{account?.email?.[0].toUpperCase() || 'D'}</span><div style={{ minWidth: 0, overflowWrap: 'anywhere' }}><b>{account ? 'Mi cuenta' : 'Cuenta demo'}</b><small>{account?.email || 'demo@revendi.mx'}</small></div></div>
       <button onClick={async () => { try { await logout(); } catch { notify('No se pudo cerrar sesión. Intenta de nuevo.'); } }}><SidebarSprite name="salir" /> Cerrar sesión</button></div>
     </aside>
-    <div className={sectionTheme ? 'workspace ' + sectionTheme + '-workspace' : 'workspace'}><header className="topbar">
+    <div className={sectionTheme ? 'workspace ' + sectionTheme + '-workspace' : 'workspace'}
+      inert={pendingName || waitingForData ? true : undefined}><header className="topbar">
       <div className="topbar-greeting">
         <button className="icon-button mobile-menu" aria-label={drawer ? 'Cerrar navegación' : 'Abrir navegación'}
           aria-expanded={drawer} onClick={() => setDrawer(!drawer)}><Menu size={22} /></button>
@@ -526,7 +559,7 @@ function Workspace({ account }) {
       </div>
       <TopbarQuote userId={userId} onOpen={setIncomingNotification} />
       <div className="topbar-controls">
-        <NotificationCenter account={account} incoming={incomingNotification} onIncoming={setIncomingNotification} paused={!!movement || !!chestCelebration} />
+        <NotificationCenter account={account} incoming={incomingNotification} onIncoming={setIncomingNotification} paused={!!pendingName || waitingForData || !!movement || !!chestCelebration} />
         <span className="badge demo-badge">{account ? 'MXN' : 'Datos demo · MXN'}</span>
       </div>
     </header>
@@ -535,14 +568,16 @@ function Workspace({ account }) {
     </main></div>
     {movement && <div className="modal-layer"><Movement initial={movement} data={data} rows={rows}
       onClose={() => setMovement(null)} onSave={saveEntries} /></div>}
-    {!movement && chestCelebration && <Suspense fallback={null}>
+    {!pendingName && !waitingForData && !movement && chestCelebration && <Suspense fallback={null}>
       <ChestCelebration key={chestCelebration.id} celebration={chestCelebration}
         claimedWallpapers={storyProgress.claimedWallpapers} onClaimWallpaper={claimWallpaper} onClose={dismissChest} />
     </Suspense>}
-  </div>;
+  </div>
+  {(pendingName || waitingForData) && <SectionLoading name={pendingName || sectionNames.get(page)} workspace />}
+  </>;
 }
 
-function WorkspacePage({ page }) {
+function WorkspacePage({ page, View }) {
   const { account, rows, data, activeStoryIndex, highestStoryLevel } = useOutletContext();
   const navigate = useNavigate();
   const {
@@ -555,7 +590,7 @@ function WorkspacePage({ page }) {
     setMovement: state.setMovement, removeLot: state.removeLot, notify: state.notify,
     setIncomingNotification: state.setIncomingNotification, storyStatus: state.storyStatus, storyPath: state.storyPath, loadStory: state.loadStory,
   })));
-  const isFinancial = ['resumen', 'inventario', 'movimientos'].includes(page);
+  const isFinancial = financialSections.has(page);
   const isStoryTesting = storyProgress.activeIndex !== null;
   const newMovementButton = (
     <button className="primary" onClick={() => setMovement({ type: 'sale' })}><Plus size={19} /> Nuevo movimiento</button>
@@ -590,30 +625,25 @@ function WorkspacePage({ page }) {
       {loadState === 'ready' && page === 'resumen' && <><Metrics data={data} /><div className="dashboard"><SalesChart rows={rows} /><Activity rows={rows} lots={data.lots} compact onAll={() => navigate('/movimientos')} /></div></>}
       {loadState === 'ready' && page === 'inventario' && <Inventory lots={data.lots} onDelete={removeLot} onAdd={() => setMovement({ type: 'purchase' })} onSell={ref => setMovement({ type: 'sale', ref })} />}
       {loadState === 'ready' && page === 'movimientos' && <Activity rows={rows} lots={data.lots} />}
-      {page === 'galeria' && <Suspense fallback={<p role="status">Abriendo Galería…</p>}>
-        <Gallery signedIn={!!account} claimedWallpapers={storyProgress.claimedWallpapers} />
-      </Suspense>}
-      {page === 'camino' && <Suspense fallback={<p role="status">Abriendo el mapa…</p>}>
+      {page === 'galeria' && <View signedIn={!!account} claimedWallpapers={storyProgress.claimedWallpapers} />}
+      {page === 'camino' && <>
         {storyStatus === 'error' && <section className="panel"><p role="alert">No pudimos actualizar tu Camino.</p><button type="button" className="text-button" onClick={() => loadStory()}>Reintentar</button></section>}
         {storyStatus === 'loading' ? <p role="status">Cargando tu recorrido…</p> :
-        <StoryPath path={storyPath} demo={!account} activeIndex={activeStoryIndex} highestLevel={highestStoryLevel}
+        <View path={storyPath} demo={!account} activeIndex={activeStoryIndex} highestLevel={highestStoryLevel}
           claimedWallpapers={storyProgress.claimedWallpapers} isTesting={isStoryTesting}
           onLevelChange={chooseStoryLevel} onUseRealLevel={useRealLevel}
           onOpenTrophies={() => navigate('/trofeos')} onClaimWallpaper={claimWallpaper} />}
-      </Suspense>}
-      {page === 'trofeos' && <Suspense fallback={<p role="status">Abriendo la sala de trofeos…</p>}>
-        <TrophyRoom highestLevel={highestStoryLevel} onOpenStory={() => navigate('/camino')} />
-      </Suspense>}
-      {page === 'laboratorio' && <Suspense fallback={<p role="status">Abriendo Laboratorio…</p>}><SpriteLab /></Suspense>}
-      {page === 'amigos' && <Suspense fallback={<p role="status">Abriendo Amigos…</p>}>
-        <Friends account={account} profile={profile} profileStatus={profileStatus} onRetry={retryProfile} />
-      </Suspense>}
+      </>}
+      {page === 'trofeos' && <View highestLevel={highestStoryLevel} onOpenStory={() => navigate('/camino')} />}
+      {page === 'laboratorio' && <View />}
+      {page === 'amigos' && <View account={account} profile={profile} profileStatus={profileStatus} onRetry={retryProfile} />}
       {page === 'configuracion' && <>
         <ProfileSettings account={account} profile={profile} status={profileStatus}
           onSaved={setProfile} onRetry={retryProfile} />
         <SalesChannelSettings />
         <Settings signedIn={!!account} onTestToast={() => notify('Este es un aviso de prueba.')} onNotification={setIncomingNotification} />
         <DailySettings account={account} onQuote={setIncomingNotification} />
+        <DangerZone account={account} />
       </>}
   </>;
 }
@@ -631,17 +661,30 @@ if (legacyPath && (legacyPath[1] === 'login' || entries.some(([id]) => id === le
   window.history.replaceState(window.history.state, '', target);
 }
 
+function sectionRoute([page]) {
+  const route = { path: page, handle: { page }, loader: () => preloadSectionAssets(page) };
+  const loadView = sectionViews[page];
+  if (!loadView) return { ...route, element: <WorkspacePage key={page} page={page} /> };
+  return {
+    ...route,
+    lazy: async () => {
+      const { default: View, initialSectionImage } = await loadView();
+      if (initialSectionImage) await preloadImage(initialSectionImage);
+      return { Component: () => <WorkspacePage page={page} View={View} /> };
+    },
+  };
+}
+
 const router = createBrowserRouter([{
   element: <AuthLayout />,
+  HydrateFallback: SectionLoading,
   children: [
     { path: 'login', element: <LoginRoute /> },
     {
       element: <RequireAccount />,
       children: [
         { index: true, element: <ResumeRedirect /> },
-        ...entries.map(([page]) => ({
-          path: page, handle: { page }, element: <WorkspacePage key={page} page={page} />,
-        })),
+        ...entries.map(sectionRoute),
         { path: '*', element: <ResumeRedirect /> },
       ],
     },

@@ -31,6 +31,7 @@ export const useAuth = create(set => ({
 }));
 
 function createWorkspaceStore(userId) {
+  let ledgerRequest = 0;
   let storyRequest = 0;
   let channelsRequest = 0;
   const dismissed = new Set();
@@ -106,13 +107,26 @@ function createWorkspaceStore(userId) {
       });
     },
 
+    resetBusinessState() {
+      ledgerRequest += 1;
+      channelsRequest += 1;
+      storyRequest += 1;
+      dismissed.clear();
+      set({
+        rows: [], loadState: 'ready', salesChannels: [], salesChannelsStatus: 'ready',
+        storyProgress: initialStoryProgress, storyStatus: 'ready', realLevelPeak: null,
+        chestQueue: [], movement: null, notice: { message: 'Datos del negocio restablecidos.' },
+      });
+    },
+
     async loadLedger(signal) {
       if (!userId) return;
+      const request = ++ledgerRequest;
       try {
         const rows = await loadMovements(userId, signal);
-        if (!signal.aborted) set({ rows, loadState: 'ready' });
+        if (!signal.aborted && request === ledgerRequest) set({ rows, loadState: 'ready' });
       } catch {
-        if (!signal.aborted) set({ loadState: 'error' });
+        if (!signal.aborted && request === ledgerRequest) set({ loadState: 'error' });
       }
     },
 

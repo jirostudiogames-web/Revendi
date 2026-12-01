@@ -3,6 +3,7 @@ import { Check, ChevronDown, RefreshCw, Search, Trophy, UserPlus, UsersRound, X 
 import { Link } from 'react-router-dom';
 import StoryAvatar from './StoryAvatar';
 import TrophySprite from './TrophySprite';
+import SectionLoading from './SectionLoading';
 import { supabase } from './supabase';
 import './friends.css';
 
@@ -121,6 +122,8 @@ function FriendsDashboard({ profile }) {
     ...requests.map(request => [request.wizard_id, request.outgoing ? 'sent' : 'received']),
   ]);
 
+  if (!overview && !loadError) return <SectionLoading name="Amigos" workspace />;
+
   return <div className="friends-dashboard">
     <section className="panel friends-profile" aria-labelledby="friends-profile-title">
       {self && <StoryAvatar level={self.level} className="friends-avatar" />}
@@ -182,7 +185,6 @@ function FriendsDashboard({ profile }) {
         <button className="secondary" type="button" onClick={() => refresh()}><RefreshCw size={16} /> Actualizar</button>
       </div>
       {loadError && <p className="error" role="alert">No pudimos actualizar Amigos.</p>}
-      {!overview && !loadError && <p role="status">Cargando tablero…</p>}
       {self && board.length === 1 && <p className="friends-muted">Agrega a un mago para comparar sus recorridos.</p>}
       {!!board.length && <ol className="friends-board">
         {board.map(wizard => <li key={wizard.wizard_id} className={wizard.is_me ? 'friends-board-self' : undefined}>

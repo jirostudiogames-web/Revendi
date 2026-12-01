@@ -1,0 +1,50 @@
+.section-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(#503658 1px, transparent 1px) 0 0 / 12px 12px, var(--arcade-ink);
+  color: #fff3cb;
+}
+.section-loading-workspace { inset-inline-start: var(--sidebar-width); }
+@media (max-width: 1100px), (pointer: coarse) and (max-width: 1366px),
+       (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  .section-loading-workspace { inset-inline-start: 0; }
+}
+.section-loading-card {
+  width: min(100%, 270px);
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  padding: 21px;
+  border: 2px solid #d6a655;
+  border-radius: 3px;
+  background: #382342;
+  box-shadow: 4px 4px #1c1025;
+  font: 700 clamp(1.25rem, 5.5vw, 1.55rem)/1.15 "Pixelify Sans", monospace;
+  text-align: center;
+}
+.section-loading-card .pixel-sprite { --sprite-size: 47px; }
+.section-loading-track {
+  width: min(100%, 140px);
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid #8f6759;
+  background: #25162d;
+}
+.section-loading-track::after {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--arcade-gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .section-loading-track::after { animation: revendi-section-track .9s ease-in-out infinite alternate; }
+}
+@keyframes revendi-section-track {
+  from { transform: translateX(0); }
+  to { transform: translateX(185%); }
+}

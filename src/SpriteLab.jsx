@@ -7,6 +7,7 @@ import './sprite-lab.css';
 
 const ChestCelebration = lazy(() => import('./ChestCelebration'));
 const chestDemo = { level: 2, levels: [2] };
+export const initialSectionImage = spriteCatalog[0].sheet.image;
 const modes = [
   ['once', 'Una vez'],
   ['loop', 'Bucle'],

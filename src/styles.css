@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-:root{font-family:"DM Sans",system-ui,sans-serif;color:#282317;background:#faf8f0;font-synthesis:none;--line:#ebe4d3;--muted:#655d4b;--accent-ink:#77520a;--dark:#242117}
+:root{font-family:"DM Sans",system-ui,sans-serif;color:#282317;background:#faf8f0;font-synthesis:none;--sidebar-width:230px;--line:#ebe4d3;--muted:#655d4b;--accent-ink:#77520a;--dark:#242117}
 *{box-sizing:border-box}
 body{margin:0;min-width:320px;caret-color:transparent}
 input,textarea,[contenteditable="true"],[contenteditable="plaintext-only"]{caret-color:auto}
@@ -13,7 +13,7 @@ h1{font-size:clamp(1.7rem,3.3vw,2.2rem);letter-spacing:-.05em;line-height:1.22;f
 h2{font-size:1.08rem;letter-spacing:-.025em;font-weight:800}
 p,small{color:var(--muted)}
 small{font-size:.82rem}
-.app{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.app{min-height:100vh;display:grid;grid-template-columns:var(--sidebar-width) minmax(0,1fr)}
 .sidebar{background:var(--dark);color:#fffbef;padding:26px 17px 18px;display:flex;flex-direction:column;position:sticky;top:0;height:100dvh}
 .brand{display:flex;align-items:center;gap:11px;font-size:1.55rem;font-weight:800;letter-spacing:-.065em;line-height:1}
 .sidebar .brand{padding:0 8px}
