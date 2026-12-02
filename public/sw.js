@@ -1,6 +1,7 @@
 const build = null;
 const scope = new URL(self.registration.scope);
-const shell = new URL('index.html', scope).href;
+// Cache the canonical URL. Cloudflare Pages redirects /index.html to /.
+const shell = scope.href;
 const assetRoot = new URL('assets/', scope).pathname;
 const cachePrefix = 'revendi-shell-';
 const cacheName = build && cachePrefix + build.version;
@@ -17,7 +18,7 @@ async function precacheRelease() {
   const cache = await caches.open(cacheName);
   const files = [shell, ...build.assets.map(file => new URL(file, scope).href)];
   const results = await Promise.allSettled(files.map(async url => {
-    const response = await fetch(url, { cache: 'reload' });
+    const response = await fetch(url, { cache: 'reload', redirect: 'error' });
     if (!response.ok || !expectedType(url).test(response.headers.get('content-type'))) {
       throw new Error('Missing release file: ' + url);
     }
@@ -58,7 +59,7 @@ self.addEventListener('message', event => {
 async function appPage(request) {
   if (build) {
     const cached = await caches.match(shell, { cacheName }).catch(() => undefined);
-    if (cached) return cached;
+    if (cached && !cached.redirected) return cached;
   }
   try {
     return await fetch(request);
@@ -72,7 +73,7 @@ async function appPage(request) {
 
 async function appAsset(request) {
   const cached = await caches.match(request).catch(() => undefined);
-  if (cached) return cached;
+  if (cached && !cached.redirected) return cached;
   const response = await fetch(request);
   if (response.ok && !expectedType(request.url).test(response.headers.get('content-type'))) {
     return new Response('Archivo de Revendi no disponible', { status: 502 });
@@ -85,7 +86,7 @@ self.addEventListener('fetch', event => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== scope.origin) return;
   if (request.mode === 'navigate' && url.pathname.startsWith(scope.pathname) &&
-      (!/\.[^/]+$/.test(url.pathname) || url.href === shell) && !url.pathname.startsWith(assetRoot)) {
+      !/\.[^/]+$/.test(url.pathname) && !url.pathname.startsWith(assetRoot)) {
     event.respondWith(appPage(request));
     return;
   }
