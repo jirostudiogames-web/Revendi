@@ -1,20 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Bell, BellRing } from 'lucide-react';
 import { supabase } from './supabase';
+import { registerWorker } from './pwa';
 import './settings.css';
 
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-let worker;
-
-export function registerWorker() {
-  if (!window.isSecureContext || !('serviceWorker' in navigator)) return null;
-  worker ??= navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js')
-    .then(() => navigator.serviceWorker.ready)
-    .catch(error => { worker = null; throw error; });
-  return worker;
-}
 
 async function requestPush(action, fields = {}) {
   const { data, error } = await supabase.functions.invoke('revendi-push', { body: { action, ...fields } });

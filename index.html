@@ -7,9 +7,43 @@
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/revendi-180.png" />
     <link rel="icon" href="%BASE_URL%icons/revendi-192.png" />
+    <style>
+      #revendi-startup { margin: 12vh auto 0; max-width: 24rem; padding: 1.25rem; color: #2d1936; background: #fff8e7; border: 2px solid #2d1936; font: 1rem system-ui, sans-serif; }
+      #revendi-startup button { margin-top: .75rem; padding: .5rem .75rem; background: #ffda62; color: #2d1936; font: inherit; cursor: pointer; }
+    </style>
+    <script>
+      window.revendiStartup = (() => {
+        function fail() {
+          const message = document.getElementById('revendi-startup');
+          if (!message || message.hidden) return;
+          message.querySelector('p').textContent = 'No pudimos cargar Revendi. Revisa tu conexión e inténtalo de nuevo.';
+          message.querySelector('button').hidden = false;
+        }
+        const timer = setTimeout(fail, 12000);
+        function onError(event) {
+          if (event.target.matches?.('link[rel="stylesheet"], script[type="module"]')) {
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fail, { once: true });
+            else fail();
+          }
+        }
+        window.addEventListener('error', onError, true);
+        return {
+          fail,
+          ready() {
+            clearTimeout(timer);
+            window.removeEventListener('error', onError, true);
+            document.getElementById('revendi-startup').hidden = true;
+          },
+        };
+      })();
+    </script>
     <title>Revendi · Control de reventa</title>
   </head>
   <body>
+    <div id="revendi-startup" role="status">
+      <p>Cargando Revendi…</p>
+      <button type="button" hidden onclick="location.reload()">Reintentar</button>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

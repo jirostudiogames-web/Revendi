@@ -1,11 +1,11 @@
-import React, { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { FlaskConical, Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
 import SpritePlayer from './SpritePlayer';
 import { spriteCatalog } from './spriteCatalog';
 import { spriteCrop } from './spriteTimeline';
+import ChestCelebration from './ChestCelebration';
 import './sprite-lab.css';
 
-const ChestCelebration = lazy(() => import('./ChestCelebration'));
 const chestDemo = { level: 2, levels: [2] };
 export const initialSectionImage = spriteCatalog[0].sheet.image;
 const modes = [
@@ -130,11 +130,11 @@ function AtlasInspector({ asset }) {
       </ol>
     </section>
 
-    {showCelebration && <Suspense fallback={null}>
+    {showCelebration &&
       <ChestCelebration celebration={chestDemo} claimedWallpapers={demoClaims}
         onClaimWallpaper={id => setDemoClaims(previous => [...new Set([...previous, id])])}
-        onClose={() => setShowCelebration(false)} />
-    </Suspense>}
+        onClose={() => setShowCelebration(false)} />}
+
   </div>;
 }
 

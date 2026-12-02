@@ -1,0 +1,4 @@
+/
+  Cache-Control: no-cache
+/:page
+  Cache-Control: no-cache

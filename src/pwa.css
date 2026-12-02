@@ -1,0 +1,21 @@
+.pwa-update {
+  position: fixed;
+  z-index: 1100;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  max-width: calc(100% - 2rem);
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  padding: .75rem 1rem;
+  border: 2px solid #ffda62;
+  background: #2d1936;
+  color: #fff8e7;
+  box-shadow: 3px 3px 0 #1d1222;
+}
+.pwa-update p {
+  margin: 0;
+}
+.pwa-update button {
+  flex: none;
+}

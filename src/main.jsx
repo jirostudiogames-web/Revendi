@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createBrowserRouter, Navigate, NavLink, Outlet, RouterProvider, ScrollRestoration, useLocation, useMatches, useNavigate, useNavigation, useOutletContext } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 import { useAuth, useWorkspace, WorkspaceProvider } from './appStore';
@@ -11,7 +11,9 @@ import { isLot, lotCost, money, prettyDate, sum, summarize, today, types } from 
 import './styles.css';
 import './arcade.css';
 import './inventory.css';
-import Settings, { registerWorker } from './Settings';
+import Settings from './Settings';
+import PwaUpdateNotice from './PwaUpdateNotice';
+import { activateUpdate } from './pwa';
 import ProfileSettings from './ProfileSettings';
 import SalesChannelSettings from './SalesChannelSettings';
 import DangerZone from './DangerZone';
@@ -24,6 +26,7 @@ import { DailySettings, NotificationCenter } from './Notifications';
 import { supabase } from './supabase';
 import SectionLoading from './SectionLoading';
 import { preloadImage, preloadSectionAssets } from './sectionAssets';
+import ChestCelebration from './ChestCelebration';
 
 const sectionViews = {
   galeria: () => import('./Gallery'),
@@ -33,7 +36,6 @@ const sectionViews = {
   laboratorio: () => import('./SpriteLab'),
 };
 const showSpriteLab = import.meta.env.VITE_SPRITE_LAB !== 'false';
-const ChestCelebration = lazy(() => import('./ChestCelebration'));
 
 
 const entries = [
@@ -568,10 +570,10 @@ function Workspace({ account }) {
     </main></div>
     {movement && <div className="modal-layer"><Movement initial={movement} data={data} rows={rows}
       onClose={() => setMovement(null)} onSave={saveEntries} /></div>}
-    {!pendingName && !waitingForData && !movement && chestCelebration && <Suspense fallback={null}>
+    {!pendingName && !waitingForData && !movement && chestCelebration &&
       <ChestCelebration key={chestCelebration.id} celebration={chestCelebration}
-        claimedWallpapers={storyProgress.claimedWallpapers} onClaimWallpaper={claimWallpaper} onClose={dismissChest} />
-    </Suspense>}
+        claimedWallpapers={storyProgress.claimedWallpapers} onClaimWallpaper={claimWallpaper} onClose={dismissChest} />}
+
   </div>
   {(pendingName || waitingForData) && <SectionLoading name={pendingName || sectionNames.get(page)} workspace />}
   </>;
@@ -661,8 +663,27 @@ if (legacyPath && (legacyPath[1] === 'login' || entries.some(([id]) => id === le
   window.history.replaceState(window.history.state, '', target);
 }
 
+function SectionLoadError() {
+  const [retrying, setRetrying] = useState(false);
+  async function retry() {
+    setRetrying(true);
+    try {
+      await activateUpdate();
+    } catch {
+      setRetrying(false);
+    }
+  }
+  return <section className="panel" role="alert">
+    <h2>No pudimos cargar esta sección</h2>
+    <p>Revisa tu conexión y vuelve a intentarlo.</p>
+    <button type="button" className="primary" onClick={retry} disabled={retrying}>
+      {retrying ? 'Reintentando…' : 'Reintentar'}
+    </button>
+  </section>;
+}
+
 function sectionRoute([page]) {
-  const route = { path: page, handle: { page }, loader: () => preloadSectionAssets(page) };
+  const route = { path: page, handle: { page }, errorElement: <SectionLoadError />, loader: () => preloadSectionAssets(page) };
   const loadView = sectionViews[page];
   if (!loadView) return { ...route, element: <WorkspacePage key={page} page={page} /> };
   return {
@@ -678,6 +699,7 @@ function sectionRoute([page]) {
 const router = createBrowserRouter([{
   element: <AuthLayout />,
   HydrateFallback: SectionLoading,
+  errorElement: <SectionLoadError />,
   children: [
     { path: 'login', element: <LoginRoute /> },
     {
@@ -691,5 +713,26 @@ const router = createBrowserRouter([{
   ],
 }], { basename: base });
 
-createRoot(document.getElementById('root')).render(<RouterProvider router={router} />);
-registerWorker()?.catch(() => {});
+function hasInitialStyles() {
+  return [...document.querySelectorAll('head link[rel="stylesheet"]')].every(link =>
+    link.sheet?.cssRules.length > 0,
+  );
+}
+
+function startApp() {
+  if (!hasInitialStyles()) {
+    window.revendiStartup.fail();
+    return;
+  }
+  createRoot(document.getElementById('root')).render(<>
+    <RouterProvider router={router} />
+    <PwaUpdateNotice />
+  </>);
+  window.revendiStartup.ready();
+}
+
+if (!hasInitialStyles() && document.readyState !== 'complete') {
+  window.addEventListener('load', startApp, { once: true });
+} else {
+  startApp();
+}
