@@ -40,7 +40,7 @@ function versionedServiceWorker(supabaseUrl) {
         readFile(headersPath, 'utf8'),
       ]);
       const assets = Object.keys(bundle).filter(name =>
-        /\.(?:js|css)$/.test(name) || /^assets\/(?:cofre-apertura|llave-cofre)-/.test(name),
+        /\.(?:js|css)$/.test(name) || /^assets\/(?:cofre-apertura|llave-cofre|market-(?:actors|plaza))-/.test(name),
       ).sort();
       const version = createHash('sha256')
         .update(JSON.stringify([html, worker, headers, supabaseUrl, assets]))

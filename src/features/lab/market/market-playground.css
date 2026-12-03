@@ -1,0 +1,77 @@
+.market-playground { margin-block: 16px; }
+.market-playground-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.market-playground-header h2 { display: flex; align-items: center; gap: 8px; }
+.market-playground-header p { margin: 4px 0 0; color: var(--muted); }
+.market-playground-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.market-game-hud,
+.market-game-stage,
+.market-keyboard,
+.market-touch-controls { width: min(100%, 760px); margin-inline: auto; }
+.market-game-hud {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-block: 14px 0;
+  padding: 9px 12px;
+  border: 2px solid var(--arcade-ink);
+  background: var(--arcade-ink);
+  color: #fff4d1;
+}
+.market-game-hud p { margin: 0; }
+.market-game-counter { color: var(--arcade-gold); font-weight: 800; }
+.market-game-stage {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  border: 2px solid var(--arcade-ink);
+  overflow: hidden;
+  background: #74513e;
+  box-shadow: 0 3px 0 #9e6c42;
+}
+.market-game-stage:focus-visible { outline: 3px solid #e5a930; outline-offset: 2px; }
+.market-game-stage canvas { display: block; image-rendering: pixelated; }
+.market-keyboard { margin-block: 10px 0; color: var(--dark); line-height: 1.75; }
+.market-keyboard kbd {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 1px 4px;
+  background: #fff8e7;
+  font: 700 .95em system-ui, sans-serif;
+}
+.market-keyboard kbd + kbd { margin-inline-start: 3px; }
+.market-keyboard-action { display: inline-block; margin-inline-start: 5px; }
+.market-touch-controls { display: none; }
+.market-touch-action:disabled { opacity: .52; cursor: default; }
+@media (max-width: 800px), (pointer: coarse), (any-pointer: coarse) {
+  .market-touch-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-block-start: 12px;
+  }
+  .market-direction-pad {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-areas: '. up .' 'left down right';
+    gap: 4px;
+  }
+  .market-direction-pad button { min-height: 44px; padding: 0; touch-action: none; user-select: none; }
+  .market-direction-pad button:active { background: var(--arcade-gold); }
+  .market-direction-up { grid-area: up; }
+  .market-direction-left { grid-area: left; }
+  .market-direction-down { grid-area: down; }
+  .market-direction-right { grid-area: right; }
+  .market-touch-action { min-height: 46px; touch-action: manipulation; }
+}
+@media (hover: none) and (pointer: coarse) {
+  .market-keyboard { display: none; }
+}

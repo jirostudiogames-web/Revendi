@@ -4,6 +4,7 @@ import SpritePlayer from '../../shared/sprites/SpritePlayer';
 import { spriteCatalog } from './spriteCatalog';
 import { spriteCrop } from '../../shared/sprites/spriteTimeline';
 import ChestCelebration from '../progression/ChestCelebration';
+import MarketPlayground from './market/MarketPlayground';
 import './sprite-lab.css';
 
 const chestDemo = { level: 2, levels: [2] };
@@ -159,6 +160,7 @@ export default function SpriteLab() {
         </select></label>}
       </div>
     </header>
+    <MarketPlayground />
     <AtlasInspector key={assetId + ':' + (selectedClip?.id ?? '')} asset={playable} />
   </section>;
 }

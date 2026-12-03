@@ -11,6 +11,7 @@ function expectedType(url) {
   if (path.endsWith('.css')) return /text\/css/i;
   if (path.endsWith('.js')) return /(?:java|ecma)script/i;
   if (path.endsWith('.png')) return /image\/png/i;
+  if (path.endsWith('.jpg')) return /image\/jpeg/i;
   return /text\/html/i;
 }
 
@@ -91,7 +92,7 @@ self.addEventListener('fetch', event => {
     return;
   }
   if (build && url.pathname.startsWith(assetRoot) &&
-      (/\.(?:css|js)$/.test(url.pathname) || /\/(?:cofre-apertura|llave-cofre)-[^/]+\.png$/.test(url.pathname))) {
+      (/\.(?:css|js)$/.test(url.pathname) || /\/(?:cofre-apertura|llave-cofre|market-(?:actors|plaza))-[^/]+\.(?:png|jpg)$/.test(url.pathname))) {
     event.respondWith(appAsset(request));
   }
 });
