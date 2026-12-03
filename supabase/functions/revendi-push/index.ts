@@ -1,8 +1,8 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import webPush from 'npm:web-push@3.6.7';
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
+const responseHeaders = {
+  Vary: 'Origin',
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Cache-Control': 'no-store',
@@ -11,7 +11,34 @@ const url = Deno.env.get('SUPABASE_URL')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const json = (data: object, status = 200) => Response.json(data, { status, headers: cors });
+const configuredOrigins = new Set((Deno.env.get('REVENDI_ALLOWED_ORIGINS') ?? '')
+  .split(',').map(value => value.trim()).filter(Boolean));
+
+async function readJson(request: Request) {
+  const limit = 8192;
+  if (Number(request.headers.get('content-length')) > limit) throw new RangeError();
+  if (!request.body) throw new SyntaxError();
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let size = 0;
+  let json = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return JSON.parse(json + decoder.decode());
+      size += value.byteLength;
+      if (size > limit) {
+        void reader.cancel().catch(() => {});
+        throw new RangeError();
+      }
+      json += decoder.decode(value, { stream: true });
+    }
+  } finally {
+    reader.releaseLock();
+  }
+}
+type DailyDelivery = { owner_id: string; title: string; body: string; id: string };
+
 const providers = new Set(['fcm.googleapis.com', 'android.googleapis.com', 'updates.push.services.mozilla.com']);
 
 function validEndpoint(input: unknown) {
@@ -57,14 +84,19 @@ function appOrigin(input: unknown) {
   if (typeof input !== 'string') return null;
   try {
     const address = new URL(input);
-    return address.protocol === 'https:' || (address.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(address.hostname))
+    const local = address.protocol === 'http:' &&
+      ['localhost', '127.0.0.1'].includes(address.hostname) && ['5173', '4173'].includes(address.port);
+    const pages = address.protocol === 'https:' && !address.port &&
+      (address.hostname === 'revendi.pages.dev' || address.hostname.endsWith('.revendi.pages.dev'));
+    return local || pages || (address.protocol === 'https:' && configuredOrigins.has(address.origin))
       ? address.origin : null;
   } catch { return null; }
 }
 
 async function dispatchDaily() {
-  const { data: batch, error } = await admin.rpc('revendi_claim_push');
+  const { data, error } = await admin.rpc('revendi_claim_push');
   if (error) throw error;
+  const batch = data as DailyDelivery[];
   if (!batch.length) return 0;
   const vapid = await getKeys();
   // Send in small concurrent groups to keep the Edge Function within its runtime window.
@@ -92,7 +124,13 @@ async function dispatchDaily() {
 }
 
 Deno.serve(async request => {
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+  const origin = request.headers.get('origin');
+  const allowedOrigin = appOrigin(origin);
+  const headers = new Headers(responseHeaders);
+  if (allowedOrigin) headers.set('Access-Control-Allow-Origin', allowedOrigin);
+  const json = (data: object, status = 200) => Response.json(data, { status, headers });
+  if (origin && !allowedOrigin) return json({ message: 'Origen no autorizado.' }, 403);
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return json({ message: 'Método no permitido.' }, 405);
   const cron = request.headers.get('x-revendi-cron');
   if (cron) {
@@ -108,8 +146,13 @@ Deno.serve(async request => {
     const { data: { user }, error: authError } = await admin.auth.getUser(token);
     if (authError || !user) return json({ message: 'Inicia sesión para continuar.' }, 401);
     let body;
-    try { body = JSON.parse(await request.text()); } catch { return json({ message: 'Solicitud inválida.' }, 400); }
-    if (!body || typeof body !== 'object') return json({ message: 'Solicitud inválida.' }, 400);
+    try {
+      body = await readJson(request);
+    } catch (error) {
+      if (error instanceof RangeError) return json({ message: 'Solicitud demasiado grande.' }, 413);
+      return json({ message: 'Solicitud inválida.' }, 400);
+    }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ message: 'Solicitud inválida.' }, 400);
     const { action, endpoint, keys } = body;
     const ownerId = user.id;
     const owned = () => admin.from('push_subscriptions');
@@ -130,8 +173,11 @@ Deno.serve(async request => {
       }
       let timeZone = 'America/Mexico_City';
       try { timeZone = new Intl.DateTimeFormat('es-MX', { timeZone: body.timeZone }).resolvedOptions().timeZone; } catch { /* use the default */ }
-      const { error } = await owned().upsert({ owner_id: ownerId, endpoint, p256dh: keys.p256dh, auth: keys.auth, app_origin: appOrigin(request.headers.get('origin')) });
+      const { data: registered, error } = await admin.rpc('revendi_register_push', {
+        account_id: ownerId, push_endpoint: endpoint, push_key: keys.p256dh, push_auth: keys.auth, push_origin: allowedOrigin,
+      });
       if (error) throw error;
+      if (!registered) return json({ message: 'Esta suscripción está ocupada o alcanzaste el límite de 12 dispositivos.' }, 409);
       const preference = await admin.from('revendi_notification_preferences').upsert(
         { owner_id: ownerId, time_zone: timeZone }, { onConflict: 'owner_id', ignoreDuplicates: true },
       );
@@ -150,10 +196,13 @@ Deno.serve(async request => {
       .select('p256dh,auth,app_origin').maybeSingle();
     if (error) throw error;
     if (!subscription) return json({ message: 'Activa las notificaciones en este dispositivo o espera 15 segundos antes de repetir la prueba.' }, 409);
+    const { data: allowed, error: limitError } = await admin.rpc('revendi_allow_push_test', { account_id: ownerId });
+    if (limitError) throw limitError;
+    if (!allowed) return json({ message: 'Alcanzaste el límite de notificaciones de prueba. Intenta más tarde.' }, 429);
     const vapid = await getKeys();
     const title = 'Revendi';
     const message = '¡Llegó tu notificación de prueba! 🔔';
-    const status = await deliver({ ...subscription, endpoint, app_origin: appOrigin(request.headers.get('origin')) ?? subscription.app_origin },
+    const status = await deliver({ ...subscription, endpoint, app_origin: allowedOrigin ?? subscription.app_origin },
       title, message, vapid, crypto.randomUUID().replaceAll('-', ''));
     if (status === 404 || status === 410) {
       await owned().delete().eq('owner_id', ownerId).eq('endpoint', endpoint);

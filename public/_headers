@@ -2,3 +2,8 @@
   Cache-Control: no-cache
 /:page
   Cache-Control: no-cache
+/*
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  X-Content-Type-Options: nosniff

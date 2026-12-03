@@ -65,7 +65,7 @@ async function appPage(request) {
     return await fetch(request);
   } catch {
     return new Response(
-      '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Revendi</title><h1>Sin conexión</h1><p>Vuelve a conectarte y recarga Revendi.</p><button onclick="location.reload()">Reintentar</button></html>',
+      '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Revendi</title><h1>Sin conexión</h1><p>Vuelve a conectarte y recarga Revendi.</p><a href="">Reintentar</a></html>',
       { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
     );
   }

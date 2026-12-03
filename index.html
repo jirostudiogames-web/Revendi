@@ -27,6 +27,9 @@
           }
         }
         window.addEventListener('error', onError, true);
+        document.addEventListener('DOMContentLoaded', () => {
+          document.querySelector('#revendi-startup button').addEventListener('click', () => location.reload());
+        }, { once: true });
         return {
           fail,
           ready() {
@@ -42,7 +45,7 @@
   <body>
     <div id="revendi-startup" role="status">
       <p>Cargando Revendi…</p>
-      <button type="button" hidden onclick="location.reload()">Reintentar</button>
+      <button type="button" hidden>Reintentar</button>
     </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>

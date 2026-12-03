@@ -1,0 +1,11 @@
+.trophy-sprite {
+  display: block;
+  aspect-ratio: 1;
+  background: url('../../assets/trophies/coleccion.png') no-repeat 0 0 / 300% 200%;
+  image-rendering: pixelated;
+}
+.trophy-sprite-shield { background-position: 50% 0; }
+.trophy-sprite-scroll { background-position: 100% 0; }
+.trophy-sprite-compass { background-position: 0 100%; }
+.trophy-sprite-gem { background-position: 50% 100%; }
+.trophy-sprite-cup { background-position: 100% 100%; }

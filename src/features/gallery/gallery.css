@@ -1,0 +1,98 @@
+.wallpaper-expand {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: var(--arcade-gold);
+  color: var(--arcade-ink);
+  border: 2px solid var(--arcade-ink);
+}
+.wallpaper-download { text-decoration: none; }
+.page-head.gallery-head { grid-template-columns: minmax(0, 1fr) auto; }
+.story-wallpaper-gallery { margin-block: 24px 6px; }
+.story-wallpaper-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 13px; }
+.story-wallpaper-heading p { margin-top: 4px; }
+.story-wallpaper-formats { display: flex; flex-wrap: wrap; gap: 7px; }
+.story-wallpaper-formats button { padding: 7px 9px; }
+.story-wallpaper-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 13px; }
+.story-wallpaper { padding: 8px; }
+.story-wallpaper-window {
+  --wallpaper-height: clamp(165px, 23vw, 235px);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--wallpaper-height);
+  overflow: hidden;
+  background: #2d1936;
+  border: 2px solid var(--arcade-ink);
+}
+.story-wallpaper-frame {
+  width: min(100%, calc((var(--wallpaper-height) - 4px) * var(--wallpaper-ratio)));
+  aspect-ratio: var(--wallpaper-ratio);
+  overflow: hidden;
+}
+.story-wallpaper-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--wallpaper-focus) 50%; image-rendering: pixelated; }
+.story-wallpaper-locked img { filter: grayscale(.86) blur(3px) brightness(.53); transform: scale(1.04); }
+.story-wallpaper-info { display: grid; justify-items: start; gap: 6px; padding: 9px 3px 4px; }
+.story-wallpaper-info h3 { margin: 0; font-size: 1rem; }
+.story-wallpaper-info .primary { white-space: normal; }
+.story-wallpaper-info .primary:disabled { opacity: .64; cursor: wait; }
+
+.wallpaper-trio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.story-wallpaper-list { display: grid; gap: 19px; }
+.story-wallpaper-list-heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0 0 8px;
+}
+.story-wallpaper-list-heading h3 {
+  margin: 0;
+  color: var(--arcade-ink);
+  font: 700 1.3rem "Pixelify Sans", ui-monospace, monospace;
+}
+.story-wallpaper-large .story-wallpaper-window {
+  --wallpaper-height: clamp(205px, 25vw, 365px);
+  height: var(--wallpaper-height);
+}
+.story-wallpaper-large .story-wallpaper-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.story-wallpaper-caption small { display: flex; align-items: center; gap: 4px; margin-top: 3px; }
+.story-wallpaper-caption svg { flex-shrink: 0; }
+.story-wallpaper-lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(48px, 7vw, 79px);
+  aspect-ratio: 1;
+  background: url('../../assets/gallery/candado.png') center / contain no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(2px 3px #2d1936aa);
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .wallpaper-trio { grid-template-columns: minmax(0, 1fr); }
+  .story-wallpaper-large .story-wallpaper-window { --wallpaper-height: clamp(190px, 58vw, 320px); }
+}
+
+.gallery-content .story-wallpaper-list-heading {
+  width: fit-content;
+  padding: 5px 9px;
+  background: #2d1936;
+  border: 1px solid #b88c50;
+}
+.gallery-content .story-wallpaper-list-heading h3 { color: #fff4d3; }
+.gallery-content .story-wallpaper-list-heading small { color: #f2d6b3; }
