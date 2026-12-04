@@ -1,7 +1,7 @@
 export const chapters = [
   { id: 'granja', title: 'La granja', range: 'Hasta $1,000', stops: [
     { title: 'El granero', goal: 'Empieza tu viaje', description: 'Tu aventura empieza con un puesto junto al camino y algo que vender.', reward: 'Avatar de granjero' },
-    { title: 'Mi primera venta', goal: 'Registra tu primera reventa', description: 'Tu primer comprador se marcha con su pedido y tú te quedas con tu primera moneda.', reward: 'Camisa nueva y trofeo Mi primera moneda' },
+    { title: 'Mi primera venta', goal: 'Registra tu primera venta', description: 'Tu primer comprador se marcha con su pedido y tú te quedas con tu primera moneda.', reward: 'Camisa nueva y trofeo Mi primera moneda' },
     { title: 'La encrucijada', profitGoal: 250, description: 'Los viajeros que pasan junto a la granja ya conocen tu puesto.', reward: 'Morral de viajero' },
     { title: 'El puente del trueque', profitGoal: 500, description: 'Cruza el río y pon a prueba lo que has aprendido sobre negociar.', reward: 'Insignia Buen trato' },
   ] },
@@ -64,8 +64,7 @@ export const chapters = [
 export const stations = chapters.flatMap(chapter => chapter.stops);
 
 export function getStoryLevel(rows, profitInCents) {
-  const resaleLots = new Set(rows.filter(row => row.type === 'purchase').map(row => row.id));
-  if (!rows.some(row => row.type === 'sale' && resaleLots.has(row.ref))) return 1;
+  if (!rows.some(row => row.type === 'sale')) return 1;
   const milestoneIndex = stations.findLastIndex(station =>
     station.profitGoal != null && profitInCents >= station.profitGoal * 100);
   return Math.max(2, milestoneIndex + 1);

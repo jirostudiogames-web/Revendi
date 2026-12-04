@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Archive, Pencil, Plus, RotateCcw } from 'lucide-react';
 import { useWorkspace } from '../../app/appStore';
 import './sales-channels.css';
@@ -47,7 +47,7 @@ function ChannelRow({ channel, onSave, onNotice }) {
   </li>;
 }
 
-export default function SalesChannelSettings() {
+export default function SalesChannelPanel() {
   const channels = useWorkspace(state => state.salesChannels);
   const status = useWorkspace(state => state.salesChannelsStatus);
   const reload = useWorkspace(state => state.loadChannels);
@@ -73,7 +73,7 @@ export default function SalesChannelSettings() {
     }
   }
 
-  return <section className="panel notification-settings sales-channel-settings" aria-labelledby="sales-channels-title">
+  return <section className="panel sales-channel-settings" aria-labelledby="sales-channels-title">
     <div className="panel-head"><div><h2 id="sales-channels-title">Canales de venta</h2>
       <p>Crea los canales que usas para vender y elige uno al registrar una venta.</p></div></div>
     {status === 'loading' && <p role="status">Cargando tus canales…</p>}

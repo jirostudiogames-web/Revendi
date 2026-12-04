@@ -4,6 +4,20 @@ import { resolve } from 'node:path';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
+function inlineLoadingStyle() {
+  return {
+    name: 'revendi-loading-style',
+    async transformIndexHtml(html) {
+      const [css, icon] = await Promise.all([
+        readFile(new URL('./src/shared/ui/section-loading.css', import.meta.url), 'utf8'),
+        readFile(new URL('./src/shared/ui/loading-coins.png', import.meta.url)),
+      ]);
+      const assets = ":root { --section-loading-coins: url(data:image/png;base64," + icon.toString('base64') + "); }";
+      return html.replace('<!-- revendi-loading-style -->', '<style>\n' + assets + '\n' + css + '</style>');
+    },
+  };
+}
+
 function securityPolicy(html, supabaseUrl) {
   const inlineHashes = tag => [...html.matchAll(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">", "g"))]
     .map(([, code]) => "'sha256-" + createHash('sha256').update(code).digest('base64') + "'").join(" ");
@@ -66,7 +80,7 @@ export default defineConfig(({ mode }) => {
     throw new Error('Usa la clave pública de Supabase. Las claves privadas no pueden estar en VITE_SUPABASE_PUBLISHABLE_KEY.');
   }
   return {
-    plugins: [react(), versionedServiceWorker(url)],
+    plugins: [react(), inlineLoadingStyle(), versionedServiceWorker(url)],
     build: { rollupOptions: { output: { manualChunks: { supabase: ['@supabase/supabase-js'] } } } },
   };
 });

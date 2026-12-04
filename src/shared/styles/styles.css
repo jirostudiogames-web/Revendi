@@ -103,7 +103,7 @@ form{display:grid;gap:12px}
 .demo-help{margin-top:16px}
 @media(max-width:1120px){.dashboard{grid-template-columns:1fr}}
 @media(max-width:730px){
-  .own-sales-metric,.dashboard{display:none}
+  .published-inventory-metric,.dashboard{display:none}
   .app{display:block}.sidebar{position:fixed;left:0;top:0;width:230px;z-index:3;display:none}.sidebar.expanded{display:flex}
   .mobile-menu{display:inline-flex}.scrim{display:block;position:fixed;inset:0;border:0;background:#24211780;z-index:2}
   .page-head{align-items:flex-start;flex-direction:column}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}

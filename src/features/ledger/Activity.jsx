@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Box, ReceiptText, ShoppingBag, Wallet } from 'lucide-react';
 import { useWorkspace } from '../../app/appStore';
-import { money, prettyDate, sum, types, movementLabel } from './ledger';
+import { money, prettyDate, sum, types, movementKind, movementLabel } from './ledger';
 
 const icons = { contribution: Wallet, purchase: ShoppingBag, own: Box, sale: ArrowUpRight, expense: ReceiptText, withdrawal: ArrowDownLeft };
 const newest = rows => [...rows].reverse().sort((a, b) => b.date.localeCompare(a.date));
@@ -14,7 +14,7 @@ export default function Activity({ rows, lots, compact, onAll }) {
   const sorted = useMemo(() => newest(rows), [rows]);
   const namesByLot = useMemo(() => new Map(lots.map(lot => [lot.id, lot.name])), [lots]);
   const filtered = sorted.filter(row => {
-    if (filter && (row.initial_stock ? 'initial_stock' : row.type) !== filter) return false;
+    if (filter && movementKind(row) !== filter) return false;
     if (!channelFilter) return true;
     if (row.type !== 'sale') return false;
     return channelFilter === 'unspecified' ? !row.sales_channel_id : row.sales_channel_id === channelFilter;
@@ -27,7 +27,7 @@ export default function Activity({ rows, lots, compact, onAll }) {
           setFilter(event.target.value);
           if (event.target.value && event.target.value !== 'sale') setChannelFilter('');
         }}>
-          <option value="">Todos los tipos</option><option value="initial_stock">Inventario inicial</option>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          <option value="">Todos los tipos</option><option value="order">Por encargo</option><option value="initial_stock">Inventario inicial</option>{Object.entries(types).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         </select>
         <select aria-label="Filtrar por canal de venta" value={channelFilter} onChange={event => {
           setChannelFilter(event.target.value);
@@ -48,7 +48,9 @@ export default function Activity({ rows, lots, compact, onAll }) {
       return <div className="activity-row" key={row.id}>
         <span className={'activity-icon ' + (out ? 'out' : '')}><Icon size={17} /></span>
         <div><b>{name || row.note || movementLabel(row)}</b><small>{movementLabel(row)}{row.qty ? ' · ' + row.qty + ' pzas.' : ''} · {prettyDate(row.date)}{!compact && name && row.note ? ' · ' + row.note : ''}</small>
-          {row.type === 'sale' && (!compact || row.sales_channel_id) && <small className="activity-channel">Canal · {channelName}</small>}</div>
+          {row.type === 'sale' && (!compact || row.sales_channel_id) && <small className="activity-channel">Canal · {channelName}</small>}
+          {row.order_cost > 0 && <small>Costo del encargo · {money(row.order_cost)}</small>}
+        </div>
         <strong className={out ? '' : 'positive'}>{row.initial_stock ? money(row.amount) : row.amount ? (out ? '−' : '+') + money(row.amount) : '—'}</strong>
       </div>;
     })}{!visible.length && <p className="empty">No hay movimientos para mostrar.</p>}</div>

@@ -94,6 +94,58 @@ h2 { font-size: 1.24rem; }
 }
 /* Acerca el arte del atlas sin aumentar el espacio que ocupa el sprite. */
 .metric > .pixel-sprite { background-size: 280% 280%; }
+.metric:has(.metric-filter-trigger[aria-expanded="true"]) { z-index: 2; }
+.metric-filter {
+  --filter-inset: clamp(6px, 1.2cqi, 12px);
+  position: absolute;
+  inset: var(--filter-inset) var(--filter-inset) auto auto;
+}
+.metric-filter-trigger {
+  display: grid;
+  place-items: center;
+  width: clamp(30px, 17cqi, 36px);
+  aspect-ratio: 1;
+  padding: 0;
+  color: var(--arcade-ink);
+  background: #fff4ce;
+  border: 1px solid #cdb47a;
+  border-radius: 4px;
+  box-shadow: 2px 2px #e0c99a;
+}
+.metric-filter-trigger:hover, .metric-filter-trigger[aria-expanded="true"] {
+  background: #ffdf67;
+  border-color: #a66d26;
+}
+.metric-filter-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.metric-filter-options {
+  position: absolute;
+  inset: calc(100% + 5px) 0 auto auto;
+  min-width: 9.5rem;
+  padding: 4px;
+  background: #fff9eb;
+  border: 2px solid var(--arcade-ink);
+  border-radius: 4px;
+  box-shadow: 3px 3px #7e523b;
+}
+.metric-filter-options button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 7px 8px 7px 26px;
+  text-align: left;
+  white-space: nowrap;
+  font-size: .85rem;
+  color: var(--arcade-ink);
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+}
+.metric-filter-options button + button { margin-top: 2px; }
+.metric-filter-options button:hover, .metric-filter-options button:focus-visible { background: #ffefb1; }
+.metric-filter-options button[aria-pressed="true"] { background: #ffe682; font-weight: 700; }
+.metric-filter-options button svg { position: absolute; inset: 50% auto auto 6px; transform: translateY(-50%); }
+
 .metric > .pixel-coins { background-position: 9% 11%; }
 .metric > .pixel-heart { background-position: 89% 13%; }
 .metric > .pixel-crate { background-position: 11% 92%; }
@@ -243,7 +295,8 @@ h2 { font-size: 1.24rem; }
   .home-fit .metric h2 { margin: 0; font-size: clamp(.82rem, 2.25dvh, 1.05rem); line-height: 1.15; overflow-wrap: anywhere; }
   .home-fit .metric strong { font-size: clamp(1.05rem, min(5.8vw, 3.25dvh), 1.65rem); line-height: 1.08; }
   .home-fit .metric small { font-size: clamp(.68rem, 1.75dvh, .82rem); line-height: 1.17; }
-  .home-fit .own-sales-metric, .home-fit .dashboard { display: none; }
+  .home-fit .profit-metric > .pixel-sprite { --sprite-size: clamp(24px, min(36cqi, 39cqb), 68px); }
+  .home-fit .published-inventory-metric, .home-fit .dashboard { display: none; }
 }
 
 @media (max-width: 730px) and (max-height: 520px) {

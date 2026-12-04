@@ -26,13 +26,13 @@ export default function Workspace({ account }) {
   }[page];
   const {
     rows, loadState, ledgerRevision, loadLedger, loadChannels, profile, profileRevision, loadProfile, storyProgress,
-    storyStatus, profileStatus, salesChannelsStatus,
+    storyStatus, profileStatus,
     syncStoryLevel, chestCelebration, dismissChest, claimWallpaper, drawer, setDrawer, movement, setMovement,
     notice, notify, clearNotice, incomingNotification, setIncomingNotification, saveEntries, loadStory,
   } = useWorkspace(useShallow(state => ({
     rows: state.rows, loadState: state.loadState, ledgerRevision: state.ledgerRevision, loadLedger: state.loadLedger,
     loadChannels: state.loadChannels,
-    storyStatus: state.storyStatus, profileStatus: state.profileStatus, salesChannelsStatus: state.salesChannelsStatus,
+    storyStatus: state.storyStatus, profileStatus: state.profileStatus,
     profile: state.profile, profileRevision: state.profileRevision, loadProfile: state.loadProfile,
     storyProgress: state.storyProgress, syncStoryLevel: state.syncStoryLevel,
     chestCelebration: state.chestQueue[0], dismissChest: state.dismissChest, claimWallpaper: state.claimWallpaper,
@@ -83,10 +83,10 @@ export default function Workspace({ account }) {
 
   const viewContext = useMemo(() => ({ account, rows, data, activeStoryIndex, highestStoryLevel }),
     [account, rows, data, activeStoryIndex, highestStoryLevel]);
-  const waitingForData = (financialSections.has(page) && loadState === 'loading')
+  const waitingForData = (page !== 'inventario' && financialSections.has(page) && loadState === 'loading')
     || (page === 'camino' && storyStatus === 'loading')
     || (page === 'amigos' && profileStatus === 'loading')
-    || (page === 'configuracion' && (profileStatus === 'loading' || salesChannelsStatus === 'loading'));
+    || (page === 'configuracion' && profileStatus === 'loading');
 
   return <>
   <div className={page === 'resumen' && loadState === 'ready' ? 'app home-fit' : 'app'}>

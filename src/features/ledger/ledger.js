@@ -2,8 +2,25 @@ export const types = {
   contribution: 'Aportación', purchase: 'Compra', own: 'Artículo propio',
   sale: 'Venta', expense: 'Gasto', withdrawal: 'Retiro personal',
 };
-export const movementLabel = row => row.initial_stock ? 'Inventario inicial' : types[row.type];
+export const movementKind = row => row.unlimited_stock ? 'order' : row.initial_stock ? 'initial_stock' : row.type;
+export const movementLabel = row => row.unlimited_stock ? 'Por encargo' : row.initial_stock ? 'Inventario inicial' : types[row.type];
 export const isLot = ({ type }) => type === 'purchase' || type === 'own';
+export const canSellLot = lot => !!lot && (lot.unlimited_stock || lot.stock > 0);
+export const maxLotPrice = 1_000_000_000_000;
+
+export function readLotPrices(fields) {
+  const price = Math.round(Number(fields.get('publishedPrice')) * 100);
+  const minimum = fields.get('minimumSalePrice');
+  const minimumSalePrice = minimum ? Math.round(Number(minimum) * 100) : null;
+  if (!Number.isSafeInteger(price) || price < 1 || price > maxLotPrice) {
+    throw new Error('Revisa el precio publicado.');
+  }
+  if (minimumSalePrice !== null) {
+    if (!Number.isSafeInteger(minimumSalePrice) || minimumSalePrice < 1) throw new Error('Revisa el precio mínimo.');
+    if (minimumSalePrice > price) throw new Error('El precio mínimo no puede superar el precio publicado.');
+  }
+  return { price, minimum_sale_price: minimumSalePrice };
+}
 const currency = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 const movementDate = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 export const money = cents => currency.format(cents / 100);
@@ -21,9 +38,11 @@ export const prettyDate = date => movementDate.format(new Date(date + 'T12:00:00
 export function summarize(rows) {
   const salesByLot = new Map();
   const totals = { contribution: 0, sale: 0, expense: 0, withdrawal: 0 };
+  let orderCosts = 0;
   for (const row of rows) {
     if (Object.hasOwn(totals, row.type)) totals[row.type] += row.amount;
     if (row.type === 'sale') {
+      orderCosts += row.order_cost ?? 0;
       const sale = salesByLot.get(row.ref) ?? { sold: 0, revenue: 0 };
       sale.sold += row.qty;
       sale.revenue += row.amount;
@@ -32,25 +51,65 @@ export function summarize(rows) {
   }
 
   const result = {
-    lots: [], cash: totals.contribution + totals.sale - totals.expense - totals.withdrawal,
-    profit: 0 - totals.expense, inventory: 0, stock: 0, withdrawn: totals.withdrawal, ownSales: 0,
+    lots: [], cash: totals.contribution + totals.sale - totals.expense - orderCosts - totals.withdrawal,
+    profit: totals.sale - totals.expense - orderCosts, inventory: 0, inventoryPublished: 0, inventoryMinimum: 0, stockWithoutMinimum: 0,
+    stock: 0, withdrawn: totals.withdrawal,
   };
   for (const lot of rows) {
     if (!isLot(lot)) continue;
     const { sold, revenue } = salesByLot.get(lot.id) ?? { sold: 0, revenue: 0 };
+    if (lot.unlimited_stock) {
+      result.lots.push({ ...lot, sold, stock: null, costSold: 0, revenue });
+      continue;
+    }
     const costSold = lotCost(lot, sold);
     const stock = lot.qty - sold;
     result.lots.push({ ...lot, sold, stock, costSold, revenue });
     result.stock += stock;
+    result.inventoryPublished += stock * lot.price;
+    if (lot.minimum_sale_price == null) result.stockWithoutMinimum += stock;
+    else result.inventoryMinimum += stock * lot.minimum_sale_price;
     if (lot.type === 'purchase') {
       if (!lot.initial_stock) result.cash -= lot.amount;
-      result.profit += revenue - costSold;
+      result.profit -= costSold;
       result.inventory += lot.amount - costSold;
-    } else {
-      result.ownSales += revenue;
     }
   }
   return result;
+}
+
+export function profitForPeriod(rows, period, referenceDate = new Date()) {
+  const end = referenceDate.toLocaleDateString('sv-SE');
+  const startDate = new Date(referenceDate);
+  if (period === 'week') startDate.setDate(startDate.getDate() - (startDate.getDay() + 6) % 7);
+  else startDate.setDate(1);
+  const start = startDate.toLocaleDateString('sv-SE');
+
+  let profit = 0;
+  const quantitiesByLot = new Map();
+  for (const row of rows) {
+    if (row.date > end) continue;
+    if (row.type === 'sale') {
+      const quantities = quantitiesByLot.get(row.ref) ?? { before: 0, during: 0 };
+      if (row.date < start) {
+        quantities.before += row.qty;
+      } else {
+        quantities.during += row.qty;
+        profit += row.amount - (row.order_cost ?? 0);
+      }
+      quantitiesByLot.set(row.ref, quantities);
+    } else if (row.type === 'expense' && row.date >= start) {
+      profit -= row.amount;
+    }
+  }
+  for (const lot of rows) {
+    if (lot.type !== 'purchase') continue;
+    const quantities = quantitiesByLot.get(lot.id);
+    if (!quantities?.during) continue;
+    // Imputa el costo acumulado para repartir el redondeo entre ventas parciales.
+    profit -= lotCost(lot, quantities.before + quantities.during) - lotCost(lot, quantities.before);
+  }
+  return profit;
 }
 
 const demo = (day, id, type, amount, fields = {}) => {

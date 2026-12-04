@@ -1,9 +1,9 @@
 import React, { createContext, useContext, useState } from 'react';
 import { createStore, useStore } from 'zustand';
-import { sample } from '../features/ledger/ledger';
-import { fetchSalesChannels, persistSalesChannel, readDemoChannels, sortSalesChannels, writeDemoChannels } from '../features/settings/salesChannels';
+import { isLot, sample, summarize } from '../features/ledger/ledger';
+import { fetchSalesChannels, persistSalesChannel, readDemoChannels, sortSalesChannels, writeDemoChannels } from '../features/ledger/salesChannels';
 import { supabase } from '../shared/api/supabase';
-import { deleteLot, loadMovements, saveMovements } from '../features/ledger/ledgerApi';
+import { deleteLot, loadMovements, saveMovements, updateLot } from '../features/ledger/ledgerApi';
 import { chestMilestone, initialStoryProgress } from '../features/progression/storyTrophies';
 import { wallpaperById } from '../features/progression/storyWallpapers';
 import { claimResaleWallpaper, loadResalePath, markResaleChestsSeen } from '../features/progression/resalePathApi';
@@ -192,6 +192,41 @@ function createWorkspaceStore(userId) {
           catch { throw new Error('El navegador no pudo guardar el movimiento.'); }
         }
         return { rows: updated, movement: null, notice: { message: 'Movimiento guardado.' } };
+      });
+      if (userId) void get().loadStory();
+    },
+
+    async saveLot(lot, changes) {
+      const epoch = businessEpoch;
+      const { rows } = get();
+      if (!rows.some(row => row.id === lot.id && isLot(row))) throw new Error('Ya no encontramos ese lote.');
+      const saved = userId ? await updateLot(lot, changes) : changes;
+      if (!userId) {
+        const sales = rows.filter(row => row.type === 'sale' && row.ref === lot.id);
+        const sold = sales.reduce((quantity, sale) => quantity + sale.qty, 0);
+        if (!lot.unlimited_stock && changes.qty < sold) throw new Error('La cantidad no puede quedar por debajo de las piezas vendidas.');
+        if (changes.date !== lot.date && sales.some(sale => sale.date < changes.date)) {
+          throw new Error('La fecha del lote no puede ser posterior a su primera venta.');
+        }
+        const oldOutlay = lot.type === 'purchase' && !lot.initial_stock ? lot.amount : 0;
+        const newOutlay = changes.type === 'purchase' && !changes.initial_stock ? changes.amount : 0;
+        if (newOutlay > oldOutlay && newOutlay - oldOutlay > summarize(rows).cash) {
+          throw new Error('La diferencia de costo supera el saldo disponible en caja.');
+        }
+      }
+      if (epoch !== businessEpoch) {
+        void get().loadLedger();
+        void get().loadStory();
+        return;
+      }
+      ledgerMutation += 1;
+      set(({ rows }) => {
+        const updated = rows.map(row => row.id === lot.id ? { ...row, ...saved } : row);
+        if (!userId) {
+          try { localStorage.setItem(demoLedger, JSON.stringify(updated)); }
+          catch { throw new Error('El navegador no pudo guardar el lote.'); }
+        }
+        return { rows: updated, notice: { message: 'Lote actualizado.' } };
       });
       if (userId) void get().loadStory();
     },

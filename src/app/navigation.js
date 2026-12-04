@@ -18,7 +18,7 @@ export const sectionNames = new Map(entries);
 export const financialSections = new Set(['resumen', 'inventario', 'movimientos']);
 export const pageInfo = {
   resumen: ['Resumen del negocio', 'Consulta tus ventas, tu caja y lo que tienes en inventario.'],
-  inventario: ['Inventario', 'Consulta existencias y costos de cada lote.'],
+  inventario: ['Inventario', 'Consulta tus lotes y administra tus canales de venta.'],
   movimientos: ['Movimientos', 'Revisa el historial de compras, ventas, gastos y retiros.'],
   amigos: ['Amigos', 'Encuentra a otros magos, compara niveles y comparte tus trofeos.'],
   galeria: ['Galería', 'Fondos en pixel art para tu escritorio o celular.'],

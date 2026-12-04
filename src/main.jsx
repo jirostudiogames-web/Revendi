@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { createRoot } from 'react-dom/client';
 import './shared/styles/styles.css';
@@ -11,16 +12,20 @@ function hasInitialStyles() {
   );
 }
 
+function App() {
+  useLayoutEffect(() => { window.revendiStartup.ready(); }, []);
+  return <>
+    <RouterProvider router={router} />
+    <PwaUpdateNotice />
+  </>;
+}
+
 function startApp() {
   if (!hasInitialStyles()) {
     window.revendiStartup.fail();
     return;
   }
-  createRoot(document.getElementById('root')).render(<>
-    <RouterProvider router={router} />
-    <PwaUpdateNotice />
-  </>);
-  window.revendiStartup.ready();
+  createRoot(document.getElementById('root')).render(<App />);
 }
 
 if (!hasInitialStyles() && document.readyState !== 'complete') {

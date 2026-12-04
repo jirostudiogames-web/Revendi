@@ -1,22 +1,113 @@
-import { useMemo, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
 import { PixelSprite } from '../../shared/sprites/PixelSprite';
-import { money, prettyDate, sum } from './ledger';
+import { money, prettyDate, profitForPeriod, sum } from './ledger';
 
-export function Metrics({ data }) {
-  const metrics = [
-    ['Efectivo en caja', data.cash, 'Saldo disponible del negocio', 'register', 'featured'],
-    ['Resultado de reventa', data.profit, 'Ganancia o pérdida histórica', 'heart', 'green'],
-    ['Inventario al costo', data.inventory, data.stock + ' piezas disponibles', 'crate', 'purple'],
-    ['Retiros personales', data.withdrawn, 'Total retirado para uso personal', 'bills', 'amber'],
-    ['Ventas de cosas propias', data.ownSales, 'Ingresos por artículos de casa', 'stall', 'blue own-sales-metric'],
-  ];
-  return <div className="metrics">{metrics.map(([label, amount, caption, sprite, color]) =>
-    <article className={'metric ' + color} key={label}>
-      <PixelSprite name={sprite} /><h2>{label}</h2>
-      <strong>{money(amount)}</strong><small>{caption}</small>
-    </article>
-  )}</div>;
+const profitPeriods = [
+  ['history', 'Histórico'],
+  ['week', 'Esta semana'],
+  ['month', 'Este mes'],
+];
+
+const inventoryPrices = [
+  ['minimum', 'Precio mínimo'],
+  ['published', 'Precio publicado'],
+];
+
+function MetricFilter({ label, options, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const filter = useRef(null);
+  const trigger = useRef(null);
+  const currentOption = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    currentOption.current?.focus({ preventScroll: true });
+
+    function closeOutside(event) {
+      if (!filter.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [open]);
+
+  function closeAndFocusTrigger() {
+    setOpen(false);
+    trigger.current?.focus({ preventScroll: true });
+  }
+
+  return <div className="metric-filter" ref={filter}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !open) return;
+      event.stopPropagation();
+      closeAndFocusTrigger();
+    }}>
+    <button ref={trigger} type="button" className="metric-filter-trigger"
+      aria-label={label + ' · ' + options.find(([id]) => id === value)?.[1]} aria-expanded={open} aria-controls={id}
+      onClick={() => setOpen(value => !value)}>
+      <ChevronDown size={17} aria-hidden="true" />
+    </button>
+    <div className="metric-filter-options" id={id} role="group" aria-label={label} hidden={!open}>
+      {options.map(([id, name]) => {
+        const selected = id === value;
+        return <button key={id} type="button" ref={selected ? currentOption : null} aria-pressed={selected}
+          onClick={() => { onChange(id); closeAndFocusTrigger(); }}>
+          {selected && <Check size={14} aria-hidden="true" />}{name}
+        </button>;
+      })}
+    </div>
+  </div>;
+}
+
+function InventoryPriceMetric({ data }) {
+  const [priceType, setPriceType] = useState('minimum');
+  const showPublished = priceType === 'published';
+  const missing = data.stockWithoutMinimum;
+  const hasMinimumTotal = data.stock === 0 || missing < data.stock;
+  const amount = showPublished ? money(data.inventoryPublished) : hasMinimumTotal ? money(data.inventoryMinimum) : '—';
+
+  return <article className="metric blue published-inventory-metric">
+    <PixelSprite name="stall" />
+    <div aria-live="polite">
+      <h2>{showPublished ? 'Inventario a precio publicado' : 'Inventario a precio mínimo'}</h2>
+      <strong>{amount}</strong>
+      <small>{showPublished ? 'Venta estimada de las piezas disponibles' : missing > 0
+        ? (missing === 1 ? '1 pieza sin mínimo' : missing + ' piezas sin mínimo')
+        : 'Venta estimada al mínimo de cada lote'}</small>
+    </div>
+    <MetricFilter label="Precio de inventario" options={inventoryPrices} value={priceType} onChange={setPriceType} />
+  </article>;
+}
+
+function ProfitMetric({ rows, historicalProfit }) {
+  const [period, setPeriod] = useState('history');
+  const profit = period === 'history' ? historicalProfit : profitForPeriod(rows, period);
+
+  return <article className="metric green profit-metric">
+    <PixelSprite name="heart" />
+    <h2>Ganancia</h2>
+    <strong aria-live="polite">{money(profit)}</strong>
+    <MetricFilter label="Periodo de ganancia" options={profitPeriods} value={period} onChange={setPeriod} />
+  </article>;
+}
+
+function Metric({ label, amount, caption, sprite, color }) {
+  return <article className={'metric ' + color}>
+    <PixelSprite name={sprite} /><h2>{label}</h2>
+    <strong>{money(amount)}</strong><small>{caption}</small>
+  </article>;
+}
+
+export function Metrics({ data, rows }) {
+  return <div className="metrics">
+    <Metric label="Efectivo en caja" amount={data.cash} caption="Saldo disponible del negocio" sprite="register" color="featured" />
+    <ProfitMetric rows={rows} historicalProfit={data.profit} />
+    <Metric label="Inventario al costo" amount={data.inventory} caption={data.stock + ' piezas disponibles'} sprite="crate" color="purple" />
+    <Metric label="Retiros personales" amount={data.withdrawn} caption="Total retirado para uso personal" sprite="bills" color="amber" />
+    <InventoryPriceMetric data={data} />
+  </div>;
 }
 
 export function SalesChart({ rows }) {

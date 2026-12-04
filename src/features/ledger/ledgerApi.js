@@ -1,15 +1,37 @@
 import { supabase } from '../../shared/api/supabase';
 
+const ledgerColumns = 'id,type,date,amount,qty,name,price,note,ref,created_at,initial_stock,sales_channel_id,unlimited_stock,order_cost';
+const minimumPriceColumn = 'minimum_sale_price';
+
+function missingMinimumPriceColumn(error) {
+  return ['42703', 'PGRST204'].includes(error?.code) && error.message?.includes(minimumPriceColumn);
+}
+
+function minimumPriceUnavailable() {
+  return new Error('El precio mínimo aún no está disponible. Falta actualizar la base de datos.');
+}
+
 export async function loadMovements(userId, signal) {
   const result = [];
   const size = 500;
   let last;
-  while (true) {
-    let query = supabase.from('movements').select('id,type,date,amount,qty,name,price,note,ref,created_at,initial_stock,sales_channel_id')
+  let includeMinimumPrice = true;
+
+  async function loadPage() {
+    const columns = includeMinimumPrice ? ledgerColumns + ',' + minimumPriceColumn : ledgerColumns;
+    let query = supabase.from('movements').select(columns)
       .eq('owner_id', userId).order('created_at').order('id').limit(size);
     if (signal) query = query.abortSignal(signal);
     if (last) query = query.or(`created_at.gt.${last.created_at},and(created_at.eq.${last.created_at},id.gt.${last.id})`);
-    const { data, error } = await query;
+    return query;
+  }
+
+  while (true) {
+    let { data, error } = await loadPage();
+    if (includeMinimumPrice && missingMinimumPriceColumn(error)) {
+      includeMinimumPrice = false;
+      ({ data, error } = await loadPage());
+    }
     if (error) throw error;
     result.push(...data);
     if (data.length < size) return result;
@@ -18,12 +40,25 @@ export async function loadMovements(userId, signal) {
 }
 
 export async function saveMovements(rows) {
-  const { error } = await supabase.from('movements').insert(rows.map(row => ({
+  const { error } = await supabase.from('movements').insert(rows.map(({ minimum_sale_price, ...row }) => ({
     ...row, qty: row.qty ?? null, name: row.name ?? null, price: row.price ?? null, ref: row.ref ?? null,
+    ...(minimum_sale_price == null ? {} : { minimum_sale_price }),
     initial_stock: row.initial_stock ?? false,
     sales_channel_id: row.sales_channel_id ?? null,
   })));
+  if (missingMinimumPriceColumn(error)) throw minimumPriceUnavailable();
   if (error) throw error;
+}
+
+export async function updateLot(lot, changes) {
+  const { name, date, type, qty, amount, price, note } = lot;
+  const expected = { name, date, type, qty, amount, price, note,
+    initial_stock: lot.initial_stock ?? false, minimum_sale_price: lot.minimum_sale_price ?? null };
+  const { data, error } = await supabase.rpc('revendi_update_lot', {
+    lot_id: lot.id, expected, changes,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function deleteLot(id) {
