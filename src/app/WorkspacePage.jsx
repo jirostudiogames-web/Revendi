@@ -59,7 +59,7 @@ export default function WorkspacePage({ page, View }) {
       {loadState === 'ready' && page === 'resumen' && <><Metrics data={data} rows={rows} /><div className="dashboard"><SalesChart rows={rows} /><Activity rows={rows} lots={data.lots} compact onAll={() => navigate('/movimientos')} /></div></>}
       {page === 'inventario' && <Inventory lots={data.lots} status={loadState} onRetry={retryLedger}
         onDelete={removeLot} onAdd={() => setMovement({ type: 'purchase' })} onSell={ref => setMovement({ type: 'sale', ref })} />}
-      {loadState === 'ready' && page === 'movimientos' && <Activity rows={rows} lots={data.lots} />}
+      {loadState === 'ready' && page === 'movimientos' && <Activity rows={rows} lots={data.lots} onEdit={edit => setMovement({ type: edit.type, edit })} />}
       {page === 'galeria' && <View signedIn={!!account} claimedWallpapers={storyProgress.claimedWallpapers} />}
       {page === 'camino' && <>
         {storyStatus === 'error' && <section className="panel"><p role="alert">No pudimos actualizar tu Camino.</p><button type="button" className="text-button" onClick={() => loadStory()}>Reintentar</button></section>}

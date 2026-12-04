@@ -1,6 +1,6 @@
 import { supabase } from '../../shared/api/supabase';
 
-const ledgerColumns = 'id,type,date,amount,qty,name,price,note,ref,created_at,initial_stock,sales_channel_id,unlimited_stock,order_cost';
+const ledgerColumns = 'id,type,date,amount,qty,name,price,note,ref,created_at,initial_stock,sales_channel_id,unlimited_stock,order_cost,counts_as_profit';
 const minimumPriceColumn = 'minimum_sale_price';
 
 function missingMinimumPriceColumn(error) {
@@ -48,6 +48,20 @@ export async function saveMovements(rows) {
   })));
   if (missingMinimumPriceColumn(error)) throw minimumPriceUnavailable();
   if (error) throw error;
+}
+
+const editableMovement = row => ({
+  date: row.date, amount: row.amount, qty: row.qty ?? null, note: row.note ?? '',
+  ref: row.ref ?? null, sales_channel_id: row.sales_channel_id ?? null,
+  order_cost: row.order_cost ?? 0, counts_as_profit: row.counts_as_profit ?? false,
+});
+
+export async function updateMovement(row, changes) {
+  const { data, error } = await supabase.rpc('revendi_update_movement', {
+    movement_id: row.id, expected: editableMovement(row), changes,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function updateLot(lot, changes) {

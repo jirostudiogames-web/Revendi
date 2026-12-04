@@ -9,6 +9,12 @@ const profitPeriods = [
   ['month', 'Este mes'],
 ];
 
+const profitCaptions = {
+  history: 'Ganancia histórica',
+  week: 'Ganancia de la semana',
+  month: 'Ganancia del mes',
+};
+
 const inventoryPrices = [
   ['minimum', 'Precio mínimo'],
   ['published', 'Precio publicado'],
@@ -81,6 +87,27 @@ function InventoryPriceMetric({ data }) {
   </article>;
 }
 
+function MobileInventoryRange({ data }) {
+  const missing = data.stockWithoutMinimum;
+  const hasMinimum = data.stock === 0 || missing < data.stock;
+
+  return <article className="metric purple mobile-inventory-range">
+    <PixelSprite name="crate" />
+    <h2>Inventario</h2>
+    <dl>
+      <div>
+        <dt aria-label="Precio mínimo">Mín.</dt>
+        <dd><strong>{hasMinimum ? money(data.inventoryMinimum) : '—'}</strong></dd>
+      </div>
+      <div>
+        <dt aria-label="Precio máximo (publicado)">Máx.</dt>
+        <dd><strong>{money(data.inventoryPublished)}</strong></dd>
+      </div>
+    </dl>
+    {missing > 0 && <small>{missing === 1 ? '1 pieza sin mínimo' : missing + ' piezas sin mínimo'}</small>}
+  </article>;
+}
+
 function ProfitMetric({ rows, historicalProfit }) {
   const [period, setPeriod] = useState('history');
   const profit = period === 'history' ? historicalProfit : profitForPeriod(rows, period);
@@ -88,7 +115,10 @@ function ProfitMetric({ rows, historicalProfit }) {
   return <article className="metric green profit-metric">
     <PixelSprite name="heart" />
     <h2>Ganancia</h2>
-    <strong aria-live="polite">{money(profit)}</strong>
+    <div aria-live="polite" aria-atomic="true">
+      <strong>{money(profit)}</strong>
+      <small>{profitCaptions[period]}</small>
+    </div>
     <MetricFilter label="Periodo de ganancia" options={profitPeriods} value={period} onChange={setPeriod} />
   </article>;
 }
@@ -104,7 +134,8 @@ export function Metrics({ data, rows }) {
   return <div className="metrics">
     <Metric label="Efectivo en caja" amount={data.cash} caption="Saldo disponible del negocio" sprite="register" color="featured" />
     <ProfitMetric rows={rows} historicalProfit={data.profit} />
-    <Metric label="Inventario al costo" amount={data.inventory} caption={data.stock + ' piezas disponibles'} sprite="crate" color="purple" />
+    <Metric label="Inventario al costo" amount={data.inventory} caption={data.stock + ' piezas disponibles'} sprite="crate" color="purple desktop-inventory-cost" />
+    <MobileInventoryRange data={data} />
     <Metric label="Retiros personales" amount={data.withdrawn} caption="Total retirado para uso personal" sprite="bills" color="amber" />
     <InventoryPriceMetric data={data} />
   </div>;

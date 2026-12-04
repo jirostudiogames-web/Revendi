@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Menu, X } from 'lucide-react';
 import { useAuth } from '../features/auth/authStore';
 import { useWorkspace } from './appStore';
-import { summarize } from '../features/ledger/ledger';
+import { isLot, summarize } from '../features/ledger/ledger';
 import { getStoryLevel } from '../features/progression/storyLevels';
 import { Brand, SidebarSprite } from '../shared/sprites/PixelSprite';
 import SidebarMusicPlayer from '../features/music/SidebarMusicPlayer';
@@ -12,6 +12,7 @@ import TopbarQuote from '../features/notifications/TopbarQuote';
 import { NotificationCenter } from '../features/notifications/Notifications';
 import SectionLoading from '../shared/ui/SectionLoading';
 import Movement from '../features/ledger/Movement';
+import { LotDetails } from '../features/ledger/Inventory';
 import ChestCelebration from '../features/progression/ChestCelebration';
 import { entries, financialSections, sectionNames, usePendingSectionName } from './navigation';
 
@@ -28,7 +29,7 @@ export default function Workspace({ account }) {
     rows, loadState, ledgerRevision, loadLedger, loadChannels, profile, profileRevision, loadProfile, storyProgress,
     storyStatus, profileStatus,
     syncStoryLevel, chestCelebration, dismissChest, claimWallpaper, drawer, setDrawer, movement, setMovement,
-    notice, notify, clearNotice, incomingNotification, setIncomingNotification, saveEntries, loadStory,
+    notice, notify, clearNotice, incomingNotification, setIncomingNotification, saveEntries, saveEditedMovement, removeLot, loadStory,
   } = useWorkspace(useShallow(state => ({
     rows: state.rows, loadState: state.loadState, ledgerRevision: state.ledgerRevision, loadLedger: state.loadLedger,
     loadChannels: state.loadChannels,
@@ -38,7 +39,7 @@ export default function Workspace({ account }) {
     chestCelebration: state.chestQueue[0], dismissChest: state.dismissChest, claimWallpaper: state.claimWallpaper,
     drawer: state.drawer, setDrawer: state.setDrawer, movement: state.movement, setMovement: state.setMovement,
     notice: state.notice, notify: state.notify, clearNotice: state.clearNotice, incomingNotification: state.incomingNotification,
-    setIncomingNotification: state.setIncomingNotification, saveEntries: state.saveEntries, loadStory: state.loadStory,
+    setIncomingNotification: state.setIncomingNotification, saveEntries: state.saveEntries, saveEditedMovement: state.saveEditedMovement, removeLot: state.removeLot, loadStory: state.loadStory,
   })));
   useEffect(() => {
     const controller = new AbortController();
@@ -64,6 +65,8 @@ export default function Workspace({ account }) {
 
   const greeting = profile?.wizard_name ? 'Bienvenido, ' + profile.wizard_name : 'Bienvenido a Revendi';
   const data = useMemo(() => summarize(rows), [rows]);
+  const editedMovement = movement?.edit;
+  const editedLot = editedMovement && isLot(editedMovement) ? data.lots.find(lot => lot.id === editedMovement.id) : null;
   const highestStoryLevel = storyProgress.highestLevel;
   const activeStoryIndex = storyProgress.activeIndex ?? highestStoryLevel - 1;
   useEffect(() => {
@@ -121,8 +124,11 @@ export default function Workspace({ account }) {
     <main className={sectionTheme ? 'content ' + sectionTheme + '-content' : 'content'}>
       <Outlet context={viewContext} />
     </main></div>
-    {movement && <div className="modal-layer"><Movement initial={movement} data={data} rows={rows}
-      onClose={() => setMovement(null)} onSave={saveEntries} /></div>}
+    {editedLot ? <LotDetails key={editedLot.id} lot={editedLot} startEditing onDelete={removeLot}
+      onClose={() => setMovement(null)} onSell={ref => setMovement({ type: 'sale', ref })} /> :
+      movement && <div className="modal-layer"><Movement key={editedMovement?.id} initial={movement}
+        editing={editedMovement} data={data} rows={rows} onClose={() => setMovement(null)}
+        onSave={saveEntries} onEdit={saveEditedMovement} /></div>}
     {!pendingName && !waitingForData && !movement && chestCelebration &&
       <ChestCelebration key={chestCelebration.id} celebration={chestCelebration}
         claimedWallpapers={storyProgress.claimedWallpapers} onClaimWallpaper={claimWallpaper} onClose={dismissChest} />}

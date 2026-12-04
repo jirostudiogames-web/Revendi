@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight, Box, ReceiptText, ShoppingBag, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Box, Pencil, ReceiptText, ShoppingBag, Wallet } from 'lucide-react';
 import { useWorkspace } from '../../app/appStore';
 import { money, prettyDate, sum, types, movementKind, movementLabel } from './ledger';
 
 const icons = { contribution: Wallet, purchase: ShoppingBag, own: Box, sale: ArrowUpRight, expense: ReceiptText, withdrawal: ArrowDownLeft };
 const newest = rows => [...rows].reverse().sort((a, b) => b.date.localeCompare(a.date));
 
-export default function Activity({ rows, lots, compact, onAll }) {
+export default function Activity({ rows, lots, compact, onAll, onEdit }) {
   const salesChannels = useWorkspace(state => state.salesChannels);
   const [filter, setFilter] = useState('');
   const [channelFilter, setChannelFilter] = useState('');
@@ -49,9 +49,14 @@ export default function Activity({ rows, lots, compact, onAll }) {
         <span className={'activity-icon ' + (out ? 'out' : '')}><Icon size={17} /></span>
         <div><b>{name || row.note || movementLabel(row)}</b><small>{movementLabel(row)}{row.qty ? ' · ' + row.qty + ' pzas.' : ''} · {prettyDate(row.date)}{!compact && name && row.note ? ' · ' + row.note : ''}</small>
           {row.type === 'sale' && (!compact || row.sales_channel_id) && <small className="activity-channel">Canal · {channelName}</small>}
+          {row.counts_as_profit && <small>Cuenta como ganancia</small>}
           {row.order_cost > 0 && <small>Costo del encargo · {money(row.order_cost)}</small>}
         </div>
-        <strong className={out ? '' : 'positive'}>{row.initial_stock ? money(row.amount) : row.amount ? (out ? '−' : '+') + money(row.amount) : '—'}</strong>
+        <div className="activity-amount">
+          <strong className={out ? '' : 'positive'}>{row.initial_stock ? money(row.amount) : row.amount ? (out ? '−' : '+') + money(row.amount) : '—'}</strong>
+          {onEdit && <button type="button" className="icon-button activity-edit" aria-label={'Editar ' + (name || movementLabel(row))}
+            onClick={() => onEdit(row)}><Pencil size={16} /></button>}
+        </div>
       </div>;
     })}{!visible.length && <p className="empty">No hay movimientos para mostrar.</p>}</div>
     {compact && <button className="text-button" onClick={onAll}>Ver movimientos</button>}

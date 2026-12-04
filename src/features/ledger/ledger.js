@@ -39,8 +39,10 @@ export function summarize(rows) {
   const salesByLot = new Map();
   const totals = { contribution: 0, sale: 0, expense: 0, withdrawal: 0 };
   let orderCosts = 0;
+  let profitContributions = 0;
   for (const row of rows) {
     if (Object.hasOwn(totals, row.type)) totals[row.type] += row.amount;
+    if (row.type === 'contribution' && row.counts_as_profit) profitContributions += row.amount;
     if (row.type === 'sale') {
       orderCosts += row.order_cost ?? 0;
       const sale = salesByLot.get(row.ref) ?? { sold: 0, revenue: 0 };
@@ -52,7 +54,7 @@ export function summarize(rows) {
 
   const result = {
     lots: [], cash: totals.contribution + totals.sale - totals.expense - orderCosts - totals.withdrawal,
-    profit: totals.sale - totals.expense - orderCosts, inventory: 0, inventoryPublished: 0, inventoryMinimum: 0, stockWithoutMinimum: 0,
+    profit: totals.sale + profitContributions - totals.expense - orderCosts, inventory: 0, inventoryPublished: 0, inventoryMinimum: 0, stockWithoutMinimum: 0,
     stock: 0, withdrawn: totals.withdrawal,
   };
   for (const lot of rows) {
@@ -100,6 +102,8 @@ export function profitForPeriod(rows, period, referenceDate = new Date()) {
       quantitiesByLot.set(row.ref, quantities);
     } else if (row.type === 'expense' && row.date >= start) {
       profit -= row.amount;
+    } else if (row.type === 'contribution' && row.counts_as_profit && row.date >= start) {
+      profit += row.amount;
     }
   }
   for (const lot of rows) {

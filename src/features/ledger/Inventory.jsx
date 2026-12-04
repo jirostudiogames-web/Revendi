@@ -6,10 +6,10 @@ import LotPriceFields from './LotPriceFields';
 import SalesChannelPanel from './SalesChannelPanel';
 import './inventory.css';
 
-function LotDetails({ lot, onClose, onSell, onDelete }) {
+export function LotDetails({ lot, onClose, onSell, onDelete, startEditing = false }) {
   const dialog = useRef(null);
   const [confirming, setConfirming] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(startEditing);
   const [origin, setOrigin] = useState(lot.initial_stock ? 'initial' : lot.type);
   const saveLot = useWorkspace(state => state.saveLot);
   const [busy, setBusy] = useState(false);

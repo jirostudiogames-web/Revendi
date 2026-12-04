@@ -78,6 +78,9 @@ small{font-size:.82rem}
 .activity-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);font-size:.9rem}
 .activity-row small,td small{display:block;margin-top:3px}
 .activity-row div{overflow-wrap:anywhere}
+.activity-amount{display:flex;align-items:center;justify-content:flex-end;gap:5px}
+.activity-amount strong{text-align:right}
+.activity-edit{flex:none}
 .positive{color:var(--accent-ink)}
 .activity+.text-button{margin-top:9px}
 .table-wrap{overflow:auto}
@@ -90,6 +93,9 @@ th{font-size:.86rem;color:var(--muted)}
 label{display:grid;gap:4px;font-size:.9rem;font-weight:700;min-width:0}
 input,select{min-width:0;border:1px solid #cec2a5;border-radius:8px;background:#fff;color:inherit;padding:8px}
 form{display:grid;gap:12px}
+.movement-profit-checkbox{display:flex;align-items:flex-start;gap:8px;padding:9px;background:#fff4cf;border-radius:4px}
+.movement-profit-checkbox input{margin:3px 0 0;accent-color:#684175}
+.movement-profit-checkbox small{display:block;margin-top:3px;font-weight:400}
 .form-pair{display:flex;gap:10px}.form-pair label{flex:1}
 .form-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:8px}
 .estimate,.demo-help{padding:11px;background:#fff4cf;border-radius:9px;color:#6b500e;font-size:.89rem}
@@ -208,3 +214,12 @@ form{display:grid;gap:12px}
 }
 
 .sidebar nav a { text-decoration: none; }
+
+@media (max-width: 730px), (any-pointer: coarse) {
+  :root, body { touch-action: manipulation; }
+
+  /* iOS acerca los campos al enfocarlos cuando el texto se renderiza por debajo de 16 px. */
+  :root body :is(input, select, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]) {
+    font-size: max(16px, 1rem);
+  }
+}

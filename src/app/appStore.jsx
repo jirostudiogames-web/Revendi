@@ -3,7 +3,7 @@ import { createStore, useStore } from 'zustand';
 import { isLot, sample, summarize } from '../features/ledger/ledger';
 import { fetchSalesChannels, persistSalesChannel, readDemoChannels, sortSalesChannels, writeDemoChannels } from '../features/ledger/salesChannels';
 import { supabase } from '../shared/api/supabase';
-import { deleteLot, loadMovements, saveMovements, updateLot } from '../features/ledger/ledgerApi';
+import { deleteLot, loadMovements, saveMovements, updateLot, updateMovement } from '../features/ledger/ledgerApi';
 import { chestMilestone, initialStoryProgress } from '../features/progression/storyTrophies';
 import { wallpaperById } from '../features/progression/storyWallpapers';
 import { claimResaleWallpaper, loadResalePath, markResaleChestsSeen } from '../features/progression/resalePathApi';
@@ -192,6 +192,24 @@ function createWorkspaceStore(userId) {
           catch { throw new Error('El navegador no pudo guardar el movimiento.'); }
         }
         return { rows: updated, movement: null, notice: { message: 'Movimiento guardado.' } };
+      });
+      if (userId) void get().loadStory();
+    },
+
+    async saveEditedMovement(previous, changes) {
+      const epoch = businessEpoch;
+      if (!get().rows.some(row => row.id === previous.id)) throw new Error('No encontramos ese movimiento.');
+      const saved = userId ? await updateMovement(previous, changes) : changes;
+      if (epoch !== businessEpoch) {
+        void get().loadLedger();
+        void get().loadStory();
+        return;
+      }
+      ledgerMutation += 1;
+      set(({ rows }) => {
+        const updated = rows.map(row => row.id === previous.id ? { ...row, ...saved } : row);
+        if (!userId) localStorage.setItem(demoLedger, JSON.stringify(updated));
+        return { rows: updated, movement: null, notice: { message: 'Movimiento actualizado.' } };
       });
       if (userId) void get().loadStory();
     },
